@@ -1,2 +1,49 @@
-# watchparty
-Watch party app with synced mpv playback and video chat
+# WatchParty
+
+Watch videos in sync with friends. Playback runs in **mpv** (plays any codec: MKV, x265/HEVC, AV1, DTS, ASS subtitles, YouTube via yt-dlp). Sync, chat and presence run over **Supabase Realtime**. The host's player is the source of truth; guests follow it.
+
+Status: phase 1 and 2 (rooms, synced playback with local files or URLs, chat). Camera/mic is next.
+
+## Setup
+
+1. Install [Node.js](https://nodejs.org) and [mpv](https://mpv.io/installation/) (add it to PATH, or set `mpvPath` in `config.json`). For YouTube links also install [yt-dlp](https://github.com/yt-dlp/yt-dlp) and keep it on PATH.
+2. `npm install`
+3. Copy `config.example.json` to `config.json` and fill in your Supabase **Project URL** and **anon** key (Project Settings -> API). Never put the `service_role` key here. `config.json` is git-ignored.
+4. `npm start`
+
+No database tables are needed: rooms are Realtime Broadcast/Presence channels named by room code.
+
+## Using it
+
+- **Host:** enter a name, click *Create room*, share the 5-character code, then open a file or paste a URL.
+- **Guests:** enter a name and the code, click *Join*. If the host opened a local file, open **your own copy of the same file**; the app warns if size or duration differ. URLs load automatically.
+- Pause, seek and speed changes on the host's mpv window are mirrored to everyone. Guests are corrected every 2 s: small drift is fixed by nudging playback speed +/-5%, drift over 2 s by seeking.
+
+## How it works
+
+```
++--------------------------- app window -----------------------------+
+| mpv's own window, glued here        |  sidebar (Electron web UI)    |
+| (its built-in controls)             |  room, people, chat, cameras  |
++-------------------------------------+-------------------------------+
+        ^ JSON IPC pipe                          |
+        +------------ main process -------------+--- Supabase Realtime channel "watchparty:<code>"
+```
+
+mpv keeps its normal window, so you get its own on-screen controls (move the mouse over the video), keyboard shortcuts, right-click menu and double-click fullscreen. On Windows the app makes that window borderless, *owned* by the app window (always above it, minimizes with it, no taskbar button) and moves/resizes it over the video area whenever the app window moves (`src/main/videohost.js`, `layoutVideo()` in `src/main/main.js`). `SIDEBAR_W` there must match `--side-w` in `src/renderer/style.css`. Chromium never paints under mpv, so there is no flicker.
+
+Why not embed mpv with `--wid`: tested on Windows, an embedded mpv is input-transparent, so its controls, mouse and keyboard never work (mpv reports the mouse at 0,0), and Electron's own windows cannot host another process's child window at all (the area stays blank). `videohost.js` uses `koffi` (FFI to `user32.dll`, prebuilt, no compiler needed) for the window glue.
+
+Windows only; other systems fall back to mpv's normal separate window.
+
+- Host: play, pause, seek and speed changes made with mpv's controls are shared with the room.
+- Guests: the host wins. Your own pause or seek is corrected on the next 2 s heartbeat. Volume, subtitles and audio track stay yours.
+- Closing mpv (`q`) closes the video; loading another file starts it again.
+## Security notes
+
+- Only `http(s)` URLs and existing absolute file paths are passed to mpv.
+- Anyone with the room code can join, and the host's URL is opened automatically on guests' mpv. Share codes only with people you trust.
+
+## Tests
+
+`npm test` (sync logic and the mpv controller against a fake mpv).

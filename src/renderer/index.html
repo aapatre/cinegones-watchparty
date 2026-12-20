@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://*.supabase.co wss://*.supabase.co" />
+  <title>WatchParty</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Left: the native video window sits on top of this area once media is playing. -->
+    <div id="stage">
+      <section id="lobby" class="card">
+        <h2>WatchParty</h2>
+        <label>Your name <input id="name" maxlength="24" placeholder="e.g. Alex" /></label>
+        <div class="row">
+          <button id="create">Create room (host)</button>
+        </div>
+        <div class="row">
+          <input id="code" maxlength="5" placeholder="ROOM CODE" />
+          <button id="join">Join</button>
+        </div>
+      </section>
+      <p id="stageHint" class="muted hidden">Pick a file or paste a URL in the sidebar to start. Move the mouse over the video for playback controls.</p>
+    </div>
+
+    <aside id="side">
+      <header>
+        <h1>WatchParty</h1>
+        <span id="status" class="chip">Not connected</span>
+      </header>
+
+      <section id="room" class="hidden">
+        <h2>Room <span id="roomCode" class="code"></span> <span id="role" class="chip"></span></h2>
+        <div id="mediaControls">
+          <div class="row">
+            <button id="openFile">Open file…</button>
+          </div>
+          <div class="row">
+            <input id="url" placeholder="Video / YouTube URL" />
+            <button id="openUrl">Play</button>
+          </div>
+        </div>
+        <p id="mediaInfo" class="muted">No media loaded.</p>
+        <p id="warning" class="warn hidden"></p>
+        <h3>People</h3>
+        <ul id="members"></ul>
+      </section>
+
+      <section id="chatCard" class="hidden">
+        <h3>Chat</h3>
+        <div id="messages"></div>
+        <div class="row">
+          <input id="chatInput" placeholder="Say something…" maxlength="500" />
+          <button id="send">Send</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <script src="../../node_modules/@supabase/supabase-js/dist/umd/supabase.js"></script>
+  <script src="../shared/sync.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

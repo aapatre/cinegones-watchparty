@@ -1,0 +1,56 @@
+:root { --side-w: 340px; } /* keep in sync with SIDEBAR_W in src/main/main.js */
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body {
+  font: 14px/1.4 system-ui, sans-serif;
+  background: #111318; color: #e6e8ee;
+}
+#app { display: flex; height: 100vh; }
+
+/* No transitions or animations on layout: they cause visible lag against the native video window. */
+#stage {
+  flex: 1; min-width: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; background: #000;
+}
+#stage .card { width: min(360px, 90%); }
+#side {
+  flex: none; width: var(--side-w); display: flex; flex-direction: column;
+  background: #14161c; border-left: 1px solid #23262f; padding: 12px; gap: 12px; overflow-y: auto;
+}
+
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font-size: 16px; margin: 0; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+h3 { font-size: 12px; margin: 14px 0 6px; color: #9aa0ad; text-transform: uppercase; letter-spacing: .05em; }
+.card { background: #181b22; border: 1px solid #23262f; border-radius: 10px; padding: 16px; }
+.hidden { display: none !important; }
+.row { display: flex; gap: 8px; margin-top: 8px; }
+label { display: block; }
+input {
+  flex: 1; min-width: 0; width: 100%; padding: 8px 10px; background: #0f1116; color: inherit;
+  border: 1px solid #2c303b; border-radius: 6px;
+}
+label input { margin-top: 4px; }
+button {
+  padding: 8px 12px; background: #3b6cff; color: #fff; border: 0; border-radius: 6px;
+  cursor: pointer; white-space: nowrap;
+}
+button:hover { background: #4f7bff; }
+button:disabled { background: #2c303b; color: #777; cursor: default; }
+select {
+  padding: 6px 8px; background: #0f1116; color: inherit; border: 1px solid #2c303b; border-radius: 6px;
+}
+select:disabled, input:disabled { opacity: .5; }
+.chip { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #23262f; color: #9aa0ad; }
+.chip.ok { background: #14351f; color: #6fdc8c; }
+.chip.err { background: #3a1818; color: #ff8b8b; }
+.code { font-family: ui-monospace, monospace; letter-spacing: .15em; background: #0f1116; padding: 2px 8px; border-radius: 6px; }
+.muted { color: #9aa0ad; }
+.warn { color: #ffcf6b; background: #332a12; padding: 8px 10px; border-radius: 6px; word-break: break-word; }
+#members { list-style: none; margin: 0; padding: 0; }
+#members li { padding: 2px 0; }
+#chatCard { flex: 1; min-height: 160px; display: flex; flex-direction: column; }
+#messages { flex: 1; min-height: 0; overflow-y: auto; background: #0f1116; border-radius: 6px; padding: 8px; word-break: break-word; }
+#messages .sys { color: #9aa0ad; font-style: italic; }
+#messages b { color: #8fb0ff; }

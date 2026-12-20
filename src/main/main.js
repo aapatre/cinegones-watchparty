@@ -1,0 +1,219 @@
+'use strict';
+const { app, BrowserWindow, ipcMain, dialog, screen } = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+const { MpvController } = require('./mpv');
+const { attachWindow, isSupported } = require('./videohost');
+
+// Layout: [ video area | sidebar ]. The sidebar is the web UI. On Windows, mpv's own window is
+// glued over the video area (owned by the app window, moved/resized with it - see videohost.js),
+// so mpv keeps its on-screen controls, keyboard shortcuts and native fullscreen. Chromium never
+// paints under mpv, so there is no flicker. Keep SIDEBAR_W in sync with --side-w in style.css.
+const SIDEBAR_W = 340;
+
+let win = null; // UI window
+let mpv = null;
+let mpvWin = null; // glue handle for mpv's window (null = not attached / unsupported platform)
+let mpvFullscreen = false;
+
+const MPV_LOG = () => path.join(app.getPath('userData'), 'mpv.log');
+
+function readConfig() {
+  const file = path.join(app.getAppPath(), 'config.json');
+  try {
+    const cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) throw new Error('supabaseUrl / supabaseAnonKey missing');
+    return cfg;
+  } catch (err) {
+    return { error: `Could not read config.json (copy config.example.json and fill it in): ${err.message}` };
+  }
+}
+
+function send(payload) {
+  if (win && !win.isDestroyed()) win.webContents.send('mpv', payload);
+}
+
+// ---------- video area ----------
+// Electron reports DIPs; Win32 wants physical pixels.
+function videoRect() {
+  const cb = win.getContentBounds();
+  return screen.dipToScreenRect(win, {
+    x: cb.x,
+    y: cb.y,
+    width: Math.max(cb.width - SIDEBAR_W, 1),
+    height: cb.height,
+  });
+}
+
+function layoutVideo() {
+  if (!mpvWin || mpvFullscreen || !win || win.isDestroyed()) return;
+  mpvWin.setBounds(videoRect());
+}
+
+async function attachVideo() {
+  if (mpvWin || !mpv || !isSupported()) return;
+  const id = await mpv.windowId();
+  if (!id || !win || win.isDestroyed()) return;
+  mpvWin = attachWindow(id, win.getNativeWindowHandle().readUInt32LE(0));
+  if (mpvWin) {
+    layoutVideo();
+    mpvWin.show();
+  }
+}
+
+// ---------- mpv ----------
+function getMpv() {
+  if (mpv) return mpv;
+  const cfg = readConfig();
+  mpv = new MpvController({
+    mpvPath: process.env.MPV_PATH || cfg.mpvPath || 'mpv',
+    logFile: MPV_LOG(),
+    rect: isSupported() ? videoRect() : null,
+  });
+  let lastTimePos = 0;
+  mpv.on('property', (name, data) => {
+    if (name === 'fullscreen') {
+      // While mpv is fullscreen it owns the whole screen; afterwards we put it back.
+      mpvFullscreen = data === true;
+      if (!mpvFullscreen) layoutVideo();
+      return;
+    }
+    if (name === 'time-pos') {
+      // mpv reports this every frame; the UI only needs a few updates per second.
+      const now = Date.now();
+      if (now - lastTimePos < 250) return;
+      lastTimePos = now;
+    }
+    send({ kind: 'prop', name, data });
+  });
+  mpv.on('mpvevent', (event, msg) => {
+    if (event === 'playback-restart') send({ kind: 'restart' });
+    if (event === 'end-file' && msg.reason === 'error') {
+      send({ kind: 'error', message: `mpv could not play this file (${msg.file_error || 'unknown error'}). Log: ${MPV_LOG()}` });
+    }
+  });
+  mpv.on('exit', () => {
+    mpv = null;
+    mpvWin = null;
+    mpvFullscreen = false;
+    send({ kind: 'exit' });
+  });
+  mpv.on('error', (err) => send({ kind: 'error', message: err.message }));
+  return mpv;
+}
+
+// Accept http(s) URLs and absolute paths of existing files only.
+function validateTarget(target) {
+  if (typeof target !== 'string' || !target) return 'No media given';
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(target)) {
+    return /^https?:\/\//i.test(target) ? null : 'Only http(s) URLs are allowed';
+  }
+  if (!path.isAbsolute(target) || !fs.existsSync(target)) return 'File not found';
+  return null;
+}
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1280,
+    height: 760,
+    minWidth: 760,
+    minHeight: 480,
+    title: 'WatchParty',
+    backgroundColor: '#111318',
+    show: false, // shown on ready-to-show to avoid a white flash
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  win.setMenuBarVisibility(false);
+  win.once('ready-to-show', () => win.show());
+  for (const ev of ['move', 'resize', 'maximize', 'unmaximize', 'restore', 'show', 'enter-full-screen', 'leave-full-screen']) {
+    win.on(ev, layoutVideo);
+  }
+  win.on('closed', () => {
+    win = null;
+  });
+  win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+}
+
+ipcMain.handle('config:get', () => {
+  const cfg = readConfig();
+  return cfg.error ? cfg : { supabaseUrl: cfg.supabaseUrl, supabaseAnonKey: cfg.supabaseAnonKey };
+});
+
+ipcMain.handle('dialog:openFile', async () => {
+  const res = await dialog.showOpenDialog(win, {
+    properties: ['openFile'],
+    filters: [
+      { name: 'Video', extensions: ['mkv', 'mp4', 'avi', 'mov', 'webm', 'm4v', 'ts', 'flv', 'wmv'] },
+      { name: 'All files', extensions: ['*'] },
+    ],
+  });
+  if (res.canceled || !res.filePaths[0]) return null;
+  const p = res.filePaths[0];
+  return { path: p, name: path.basename(p), size: fs.statSync(p).size };
+});
+
+ipcMain.handle('mpv:load', async (_e, target) => {
+  const bad = validateTarget(target);
+  if (bad) return { ok: false, error: bad };
+  try {
+    await getMpv().load(target);
+    await attachVideo();
+    return { ok: true };
+  } catch (err) {
+    // Drop the failed controller so the next attempt re-reads config and starts fresh.
+    if (mpv) {
+      mpv.kill();
+      mpv = null;
+      mpvWin = null;
+    }
+    const missing = err.code === 'ENOENT';
+    return {
+      ok: false,
+      error: missing
+        ? 'mpv was not found. Install it (https://mpv.io) or set mpvPath in config.json / MPV_PATH.'
+        : err.message,
+    };
+  }
+});
+
+function validSetting(name, value) {
+  if (name === 'pause') return typeof value === 'boolean';
+  if (name === 'speed') return typeof value === 'number' && value >= 0.1 && value <= 4;
+  return false;
+}
+
+ipcMain.handle('mpv:set', async (_e, name, value) => {
+  if (!mpv || !validSetting(name, value)) return false;
+  try {
+    await mpv.setProperty(name, value);
+    return true;
+  } catch {
+    return false;
+  }
+});
+
+ipcMain.handle('mpv:seek', async (_e, pos) => {
+  if (!mpv || typeof pos !== 'number' || !Number.isFinite(pos)) return false;
+  try {
+    await mpv.seek(pos);
+    return true;
+  } catch {
+    return false;
+  }
+});
+
+app.whenReady().then(createWindow);
+
+app.on('before-quit', () => {
+  // Synchronous: the process may exit before an async stop() could finish, leaving mpv running.
+  if (mpv) mpv.kill();
+});
+
+app.on('window-all-closed', () => {
+  app.quit();
+});

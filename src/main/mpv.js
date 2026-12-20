@@ -1,0 +1,227 @@
+'use strict';
+// Controls an mpv process through its JSON IPC socket (named pipe on Windows).
+// https://mpv.io/manual/master/#json-ipc
+const { spawn } = require('node:child_process');
+const net = require('node:net');
+const os = require('node:os');
+const path = require('node:path');
+const { EventEmitter } = require('node:events');
+
+const OBSERVED = ['time-pos', 'pause', 'speed', 'duration', 'path', 'fullscreen'];
+
+function defaultSocketPath() {
+  const id = `${process.pid}-${Date.now().toString(36)}`;
+  return process.platform === 'win32'
+    ? `\\\\.\\pipe\\watchparty-mpv-${id}`
+    : path.join(os.tmpdir(), `watchparty-mpv-${id}.sock`);
+}
+
+function tryConnect(socketPath) {
+  return new Promise((resolve) => {
+    const sock = net.connect(socketPath);
+    sock.once('connect', () => resolve(sock));
+    sock.once('error', () => {
+      sock.destroy();
+      resolve(null);
+    });
+  });
+}
+
+class MpvController extends EventEmitter {
+  constructor({ mpvPath = 'mpv', socketPath = defaultSocketPath(), spawnFn = spawn, connectAttempts = 60, logFile = null, rect = null } = {}) {
+    super();
+    this.logFile = logFile;
+    this.rect = rect; // initial window rect in physical px ({x,y,width,height}), or null for mpv's default
+    this.mpvPath = mpvPath;
+    this.socketPath = socketPath;
+    this.spawnFn = spawnFn;
+    this.connectAttempts = connectAttempts;
+    this.proc = null;
+    this.sock = null;
+    this.buffer = '';
+    this.nextId = 1;
+    this.pending = new Map();
+    this.starting = null;
+  }
+
+  get running() {
+    return !!this.sock && !this.sock.destroyed;
+  }
+
+  start() {
+    if (this.running) return Promise.resolve();
+    if (!this.starting) {
+      this.starting = this._start().finally(() => {
+        this.starting = null;
+      });
+    }
+    return this.starting;
+  }
+
+  async _start() {
+    let exited = false;
+    let spawnError = null;
+    const args = [
+      `--input-ipc-server=${this.socketPath}`,
+      '--idle=yes',
+      '--force-window=yes',
+      '--keep-open=yes',
+      '--pause',
+      '--hwdec=auto-safe',
+      '--title=WatchParty - ${media-title}',
+      // mpv's own on-screen controls: stay visible a bit longer after the mouse stops, and
+      // skip the minimize/close buttons (the host window owns those).
+      '--script-opts=osc-hidetimeout=2500,osc-windowcontrols=no',
+      // YouTube & co: prefer H.264 up to 1080p. It decodes on the GPU on almost every PC; AV1 often
+      // falls back to slow software decoding. Falls back to anything playable.
+      '--ytdl-format=bv*[height<=1080][vcodec^=avc1]+ba/b[height<=1080][vcodec^=avc1]/bv*[height<=1080]+ba/b[height<=1080]/b',
+    ];
+    if (this.logFile) args.push(`--log-file=${this.logFile}`);
+    if (this.rect) {
+      // The app glues this window over its video area (see videohost.js): open it in place,
+      // borderless, and never let mpv resize or drag it on its own.
+      const { x, y, width, height } = this.rect;
+      args.push(
+        `--geometry=${width}x${height}+${Math.max(0, x)}+${Math.max(0, y)}`,
+        '--no-border',
+        '--auto-window-resize=no',
+        '--window-dragging=no',
+      );
+    }
+    const proc = this.spawnFn(this.mpvPath, args, { stdio: 'ignore' });
+    this.proc = proc;
+    proc.once('error', (err) => {
+      exited = true;
+      spawnError = err;
+    });
+    proc.once('exit', (code) => {
+      exited = true;
+      this._cleanup();
+      this.emit('exit', code);
+    });
+
+    let sock = null;
+    for (let i = 0; i < this.connectAttempts && !sock; i++) {
+      if (exited) break;
+      sock = await tryConnect(this.socketPath);
+      if (!sock) await new Promise((r) => setTimeout(r, 100));
+    }
+    if (!sock) {
+      this.kill();
+      throw spawnError || new Error('mpv did not open its control socket');
+    }
+
+    this.sock = sock;
+    sock.setEncoding('utf8');
+    sock.on('data', (chunk) => this._onData(chunk));
+    sock.on('close', () => this._cleanup());
+    sock.on('error', () => {});
+
+    for (let i = 0; i < OBSERVED.length; i++) {
+      await this.command('observe_property', i + 1, OBSERVED[i]);
+    }
+  }
+
+  _onData(chunk) {
+    this.buffer += chunk;
+    let nl;
+    while ((nl = this.buffer.indexOf('\n')) >= 0) {
+      const line = this.buffer.slice(0, nl).trim();
+      this.buffer = this.buffer.slice(nl + 1);
+      if (!line) continue;
+      let msg;
+      try {
+        msg = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      if (msg.request_id !== undefined && this.pending.has(msg.request_id)) {
+        const { resolve, reject, timer } = this.pending.get(msg.request_id);
+        this.pending.delete(msg.request_id);
+        clearTimeout(timer);
+        if (msg.error === 'success') resolve(msg.data);
+        else reject(new Error(`mpv: ${msg.error}`));
+      } else if (msg.event === 'property-change') {
+        this.emit('property', msg.name, msg.data);
+      } else if (msg.event) {
+        this.emit('mpvevent', msg.event, msg);
+      }
+    }
+  }
+
+  command(...args) {
+    return new Promise((resolve, reject) => {
+      if (!this.running) return reject(new Error('mpv is not running'));
+      const id = this.nextId++;
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`mpv command timed out: ${args[0]}`));
+      }, 5000);
+      this.pending.set(id, { resolve, reject, timer });
+      this.sock.write(JSON.stringify({ command: args, request_id: id }) + '\n');
+    });
+  }
+
+  setProperty(name, value) {
+    return this.command('set_property', name, value);
+  }
+
+  seek(seconds) {
+    return this.command('seek', seconds, 'absolute');
+  }
+
+  // mpv's native window handle (HWND on Windows). Available once the window exists.
+  async windowId() {
+    for (let i = 0; i < 20; i++) {
+      try {
+        const id = await this.command('get_property', 'window-id');
+        if (id) return id;
+      } catch {
+        /* not created yet */
+      }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return null;
+  }
+
+  async load(target) {
+    await this.start();
+    await this.setProperty('pause', true);
+    await this.command('loadfile', target, 'replace');
+  }
+
+  _cleanup() {
+    for (const { reject, timer } of this.pending.values()) {
+      clearTimeout(timer);
+      reject(new Error('mpv closed'));
+    }
+    this.pending.clear();
+    if (this.sock) this.sock.destroy();
+    this.sock = null;
+    this.buffer = '';
+  }
+
+  kill() {
+    if (this.proc && !this.proc.killed) {
+      try {
+        this.proc.kill();
+      } catch {
+        /* already gone */
+      }
+    }
+  }
+
+  async stop() {
+    if (this.running) {
+      try {
+        await this.command('quit');
+      } catch {
+        /* ignore */
+      }
+    }
+    this.kill();
+    this._cleanup();
+  }
+}
+
+module.exports = { MpvController, defaultSocketPath };
