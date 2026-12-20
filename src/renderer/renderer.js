@@ -19,6 +19,11 @@
     remoteMedia: null, // guest only: what the host announced
     cooldownUntil: 0,
     heartbeat: null,
+    guestControl: true, // host setting: may guests pause / seek / change speed for everyone?
+    applied: {}, // guest: changes we made ourselves while following the host (not user actions)
+    progSeekUntil: 0, // guest: restarts before this time come from our own sync seeks
+    controlHoldUntil: 0, // guest: ignore host heartbeats right after sending a control
+    playbackStarted: false, // guest: first restart after a load is not a user seek
   };
 
   // ---------- small UI helpers ----------
@@ -52,6 +57,12 @@
     $('mediaInfo').textContent = loading
       ? `Loading ${label} (web links can take 10-15 seconds)...`
       : `Ready: ${label}. Use the controls on the video to play.`;
+  }
+  function fmtTime(s) {
+    s = Math.max(0, Math.floor(s));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    const mm = String(m).padStart(h ? 2 : 1, '0'), ss = String(sec).padStart(2, '0');
+    return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
   }
   function fmtSize(bytes) {
     return bytes >= 1e9 ? (bytes / 1e9).toFixed(2) + ' GB' : (bytes / 1e6).toFixed(0) + ' MB';
@@ -115,7 +126,9 @@
 
   function onRemoteState(p) {
     if (st.isHost || !st.local.path || st.local.pos == null) return;
-    if (p.reason === 'beat' && Date.now() < st.cooldownUntil) return;
+    const now = Date.now();
+    // Right after we sent a control, the host's next heartbeat is still the old state.
+    if (p.reason === 'beat' && (now < st.cooldownUntil || now < st.controlHoldUntil)) return;
     let options;
     if (p.reason === 'sync' && st.syncRequested) {
       options = FORCE_SYNC;
@@ -123,12 +136,83 @@
       clearTimeout(st.syncTimer);
     }
     const act = Sync.computeAction(st.local, p, options);
-    if (act.pause !== undefined) window.api.mpvSet('pause', act.pause);
+    // Remember what we change ourselves, so it is not mistaken for the user's own action.
+    if (act.pause !== undefined) {
+      st.applied.pause = { value: act.pause, until: now + APPLIED_MS };
+      window.api.mpvSet('pause', act.pause);
+    }
     if (act.seek !== undefined) {
-      st.cooldownUntil = Date.now() + COOLDOWN_MS;
+      st.cooldownUntil = now + COOLDOWN_MS;
+      st.progSeekUntil = now + PROG_SEEK_MS;
       window.api.mpvSeek(act.seek);
     }
-    if (act.speed !== undefined) window.api.mpvSet('speed', act.speed);
+    if (act.speed !== undefined) {
+      st.applied.speed = { value: act.speed, until: now + APPLIED_MS };
+      window.api.mpvSet('speed', act.speed);
+    }
+  }
+
+  // ---------- shared control: anyone may pause / seek / change speed ----------
+  const APPLIED_MS = 1500;
+  const PROG_SEEK_MS = 3000;
+  const CONTROL_HOLD_MS = 2500;
+
+  // A guest used mpv's own controls: tell the room. The host applies it and everyone follows.
+  function sendControl(change) {
+    if (st.isHost || !st.guestControl) return;
+    st.controlHoldUntil = Date.now() + CONTROL_HOLD_MS;
+    broadcast('control', { name: st.name, ...change });
+  }
+
+  // Everyone sees who did what; the host also carries it out (if it allows guest control).
+  function onControl(c) {
+    if (!c || typeof c !== 'object') return;
+    if (st.isHost && !st.guestControl) return;
+    const who = String(c.name || 'Someone').slice(0, 24);
+    if (typeof c.pause === 'boolean') addMessage('', `${who} ${c.pause ? 'paused' : 'resumed'} the video`, true);
+    if (typeof c.seek === 'number' && Number.isFinite(c.seek)) addMessage('', `${who} jumped to ${fmtTime(c.seek)}`, true);
+    if (typeof c.speed === 'number' && Number.isFinite(c.speed)) addMessage('', `${who} set the speed to ${c.speed.toFixed(2)}x`, true);
+    if (!st.isHost || !st.local.path) return;
+    if (typeof c.pause === 'boolean') window.api.mpvSet('pause', c.pause);
+    if (typeof c.speed === 'number' && Number.isFinite(c.speed)) window.api.mpvSet('speed', c.speed);
+    if (typeof c.seek === 'number' && Number.isFinite(c.seek)) window.api.mpvSeek(c.seek);
+  }
+
+  // Guest side: decide whether an mpv change was the user's own doing.
+  function detectGuestChange(name, data) {
+    if (st.isHost || !st.guestControl || !st.local.path || !st.playbackStarted) return;
+    const a = st.applied[name];
+    if (a && Date.now() < a.until && Math.abs(Number(a.value) - Number(data)) < 0.001) return; // our own change
+    if (name === 'pause') sendControl({ pause: data === true });
+    else if (name === 'speed' && typeof data === 'number') sendControl({ speed: data });
+  }
+
+  function detectGuestSeek() {
+    if (!st.playbackStarted) { st.playbackStarted = true; return; } // the load's own restart
+    if (Date.now() < st.progSeekUntil || !st.guestControl) return; // our own sync seek
+    setTimeout(() => {
+      if (typeof st.local.pos === 'number') sendControl({ seek: st.local.pos });
+    }, 350); // let the new position arrive
+  }
+
+  function sendSettings() {
+    if (st.isHost) broadcast('settings', { guestControl: st.guestControl });
+  }
+
+  function updateControlUi() {
+    $('controlInfo').textContent = st.guestControl
+      ? 'Everyone can pause, seek and change the speed.'
+      : 'Only the host controls playback.';
+  }
+
+  function onRemoteSettings(s) {
+    if (st.isHost || !s) return;
+    const next = s.guestControl !== false;
+    if (next !== st.guestControl) {
+      addMessage('', next ? 'The host lets everyone control playback.' : 'The host turned off guest control: only the host controls playback.', true);
+    }
+    st.guestControl = next;
+    updateControlUi();
   }
 
   async function onRemoteMedia(m) {
@@ -137,6 +221,7 @@
     if (m.kind === 'url') {
       showMedia(m.url, true);
       if (st.local.path !== m.url) {
+        st.playbackStarted = false; // loading resets the player; don't read that as a user action
         const res = await window.api.mpvLoad(m.url);
         if (!res.ok) showWarning(res.error);
       }
@@ -163,6 +248,8 @@
       if (!key) return;
       st.local[key] = ev.data;
       if (st.isHost && (ev.name === 'pause' || ev.name === 'speed')) sendState(ev.name);
+      if (ev.name === 'path') st.playbackStarted = false; // a new file: its first restart is not a user seek
+      if (ev.name === 'pause' || ev.name === 'speed') detectGuestChange(ev.name, ev.data);
       if (ev.name === 'duration' && ev.data != null) {
         if (st.mediaLabel) showMedia(st.mediaLabel, false);
         if (st.isHost) announceMedia();
@@ -170,6 +257,7 @@
       }
     } else if (ev.kind === 'restart') {
       if (st.isHost) setTimeout(() => sendState('seek'), 150);
+      else detectGuestSeek();
     } else if (ev.kind === 'exit') {
       st.local = { pos: null, pause: true, speed: 1, duration: null, path: null };
       $('mediaInfo').textContent = 'Player closed.';
@@ -181,6 +269,7 @@
   // ---------- opening media ----------
   async function loadMedia(target, hostMedia, localFile) {
     showWarning('');
+    st.playbackStarted = false; // loading resets the player; don't read that as a user action
     const res = await window.api.mpvLoad(target);
     if (!res.ok) return showWarning(res.error);
     st.localFile = localFile || null;
@@ -229,13 +318,15 @@
     ch.on('broadcast', { event: 'state' }, ({ payload }) => onRemoteState(payload));
     ch.on('broadcast', { event: 'media' }, ({ payload }) => onRemoteMedia(payload));
     ch.on('broadcast', { event: 'request-state' }, ({ payload }) => onStateRequest(payload));
+    ch.on('broadcast', { event: 'control' }, ({ payload }) => onControl(payload));
+    ch.on('broadcast', { event: 'settings' }, ({ payload }) => onRemoteSettings(payload));
     ch.on('broadcast', { event: 'chat' }, ({ payload }) => addMessage(payload.name, payload.text));
     ch.on('presence', { event: 'sync' }, renderMembers);
     ch.on('presence', { event: 'join' }, ({ key, newPresences }) => {
       if (key === st.clientId) return;
       const who = newPresences[0] && newPresences[0].name;
       addMessage('', (who || 'Someone') + ' joined', true);
-      if (st.isHost) announceMedia(); // bring the newcomer up to date
+      if (st.isHost) { announceMedia(); sendSettings(); } // bring the newcomer up to date
     });
     ch.on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
       if (key === st.clientId) return;
@@ -269,12 +360,20 @@
     $('url').disabled = !host;
     $('openUrl').disabled = !host;
     $('syncNow').classList.toggle('hidden', host); // guests only
+    $('controlToggle').classList.toggle('hidden', !host); // host decides ...
+    $('controlInfo').classList.toggle('hidden', host); // ... guests are told
+    updateControlUi();
     $('mediaInfo').textContent = host ? 'Pick a file or paste a URL to start.' : 'Waiting for the host to pick something. You can open your copy of the file once they do.';
     addMessage('', host ? 'Room created. Share the code with your friends.' : 'Joined room ' + code, true);
     if (host) st.heartbeat = setInterval(() => sendState('beat'), HEARTBEAT_MS);
   }
 
   $('syncNow').addEventListener('click', syncNow);
+  $('guestControl').addEventListener('change', (e) => {
+    st.guestControl = e.target.checked;
+    sendSettings();
+    addMessage('', st.guestControl ? 'Everyone can now control playback.' : 'Guest control is off: only you control playback.', true);
+  });
   $('create').addEventListener('click', () => enterRoom(randomCode(), true));
   $('join').addEventListener('click', () => {
     const code = $('code').value.trim().toUpperCase();

@@ -18,6 +18,7 @@ No database tables are needed: rooms are Realtime Broadcast/Presence channels na
 - **Host:** enter a name, click *Create room*, share the 5-character code, then open a file or paste a URL.
 - **Guests:** enter a name and the code, click *Join*. If the host opened a local file, open **your own copy of the same file**; the app warns if size or duration differ. URLs load automatically.
 - Pause, seek and speed changes on the host's mpv window are mirrored to everyone. Guests are corrected every 2 s: small drift is fixed by nudging playback speed +/-5%, drift over 2 s by seeking.
+- **Shared control:** by default **everyone** can pause, resume, seek and change the speed with mpv's own controls and keys; the whole room follows, and the chat shows who did what ("Bea paused the video"). The host can switch this off with the *Let everyone control playback* checkbox, after which only the host's player steers the room and guests are put back in sync. Volume, subtitles and audio tracks always stay personal.
 - **Sync now** (guests, in the sidebar): jump to exactly where the host is, right away, instead of waiting for the next 2 s update. It also un-pauses you if you paused locally, and re-sends the host's link if you missed it.
 
 ## How it works

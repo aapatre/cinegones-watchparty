@@ -32,6 +32,7 @@ input {
   border: 1px solid #2c303b; border-radius: 6px;
 }
 label input { margin-top: 4px; }
+input[type="checkbox"] { flex: none; width: auto; margin: 0 6px 0 0; vertical-align: middle; }
 button {
   padding: 8px 12px; background: #3b6cff; color: #fff; border: 0; border-radius: 6px;
   cursor: pointer; white-space: nowrap;
