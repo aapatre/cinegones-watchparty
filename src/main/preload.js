@@ -9,4 +9,11 @@ contextBridge.exposeInMainWorld('api', {
   mpvSeek: (pos) => ipcRenderer.invoke('mpv:seek', pos),
   mpvQuality: (height) => ipcRenderer.invoke('mpv:quality', height),
   onMpv: (cb) => ipcRenderer.on('mpv', (_e, payload) => cb(payload)),
+  // helper programs (mpv, yt-dlp, Deno)
+  toolsStatus: () => ipcRenderer.invoke('tools:status'),
+  toolsPlan: (ids) => ipcRenderer.invoke('tools:plan', ids),
+  toolsInstall: (ids) => ipcRenderer.invoke('tools:install', ids),
+  toolsCancel: () => ipcRenderer.invoke('tools:cancel'),
+  toolsUpdateYtdlp: () => ipcRenderer.invoke('tools:update-ytdlp'),
+  onTools: (cb) => ipcRenderer.on('tools', (_e, payload) => cb(payload)),
 });

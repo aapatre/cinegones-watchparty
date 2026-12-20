@@ -49,8 +49,9 @@ function tryConnect(socketPath) {
 }
 
 class MpvController extends EventEmitter {
-  constructor({ mpvPath = 'mpv', socketPath = defaultSocketPath(), spawnFn = spawn, connectAttempts = 60, logFile = null, rect = null, quality = DEFAULT_QUALITY } = {}) {
+  constructor({ mpvPath = 'mpv', socketPath = defaultSocketPath(), spawnFn = spawn, connectAttempts = 60, logFile = null, rect = null, quality = DEFAULT_QUALITY, env = undefined } = {}) {
     super();
+    this.env = env; // environment for the mpv process (undefined = inherit); see tools.buildEnv
     this.quality = isValidQuality(quality) ? quality : DEFAULT_QUALITY;
     this.logFile = logFile;
     this.rect = rect; // initial window rect in physical px ({x,y,width,height}), or null for mpv's default
@@ -108,7 +109,7 @@ class MpvController extends EventEmitter {
         '--window-dragging=no',
       );
     }
-    const proc = this.spawnFn(this.mpvPath, args, { stdio: 'ignore' });
+    const proc = this.spawnFn(this.mpvPath, args, { stdio: 'ignore', env: this.env });
     this.proc = proc;
     proc.once('error', (err) => {
       exited = true;

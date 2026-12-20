@@ -29,7 +29,21 @@
       <header>
         <h1>WatchParty</h1>
         <span id="status" class="chip">Not connected</span>
+        <button id="toolsBtn" class="secondary small" title="Install or update mpv, yt-dlp and Deno">Tools</button>
       </header>
+
+      <section id="toolsCard" class="card hidden">
+        <h2>Set up WatchParty</h2>
+        <p id="toolsIntro" class="muted"></p>
+        <ul id="toolsList"></ul>
+        <p id="toolsNote" class="muted"></p>
+        <p id="toolsMsg" class="muted hidden"></p>
+        <div class="row">
+          <button id="toolsInstall">Download and install</button>
+          <button id="toolsUpdate" class="secondary hidden">Update</button>
+          <button id="toolsLater" class="secondary">Not now</button>
+        </div>
+      </section>
 
       <section id="room" class="hidden">
         <h2>Room <span id="roomCode" class="code"></span> <span id="role" class="chip"></span></h2>

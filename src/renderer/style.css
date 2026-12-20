@@ -44,6 +44,15 @@ select {
   padding: 6px 8px; background: #0f1116; color: inherit; border: 1px solid #2c303b; border-radius: 6px;
 }
 select:disabled, input:disabled { opacity: .5; }
+button.secondary { background: #2c303b; }
+button.secondary:hover { background: #3a3f4d; }
+button.small { padding: 3px 9px; font-size: 12px; margin-left: auto; }
+#toolsList { list-style: none; margin: 8px 0; padding: 0; }
+#toolsList li { padding: 6px 0; border-top: 1px solid #23262f; }
+#toolsList .st { display: block; font-size: 12px; margin-top: 2px; }
+#toolsList .ok { color: #6fdc8c; }
+#toolsList .bad { color: #ff8b8b; }
+progress { width: 100%; height: 8px; margin-top: 4px; }
 .chip { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #23262f; color: #9aa0ad; }
 .chip.ok { background: #14351f; color: #6fdc8c; }
 .chip.err { background: #3a1818; color: #ff8b8b; }

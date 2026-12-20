@@ -223,7 +223,10 @@
       if (st.local.path !== m.url) {
         st.playbackStarted = false; // loading resets the player; don't read that as a user action
         const res = await window.api.mpvLoad(m.url);
-        if (!res.ok) showWarning(res.error);
+        if (!res.ok) {
+          if (res.needTools) openTools();
+          showWarning(res.error);
+        }
       }
     } else {
       $('mediaInfo').textContent = `Host is playing "${m.name}" (${fmtSize(m.size)}). Open your own copy of the same file.`;
@@ -303,12 +306,190 @@
     }
   })();
 
+  // ---------- helper programs: mpv, yt-dlp, Deno ----------
+  // Nothing is downloaded until the user clicks "Download and install". Downloads are handled
+  // (and checked) by the main process; this only asks, shows progress and reports.
+  const TOOLS_ASKED_KEY = 'wp.toolsAsked';
+  const tl = { status: null, plans: {}, busy: false };
+  const mb = (n) => (n / 1048576).toFixed(n >= 1e8 ? 0 : 1) + ' MB';
+
+  function toolInfo(t) {
+    if (t.found) {
+      const how = t.source === 'managed' ? 'Installed by WatchParty' + (t.version ? ` (${t.version})` : '')
+        : t.source === 'config' ? 'Found (the path in your config)' : 'Found on this PC';
+      return { text: how, cls: 'ok' };
+    }
+    const p = tl.plans[t.id];
+    if (p && p.size) return { text: `Not installed. Will download ${mb(p.size)} (version ${p.version}).`, cls: 'bad' };
+    if (p && p.error) return { text: 'Not installed. ' + p.error, cls: 'bad' };
+    return { text: 'Not installed.', cls: 'bad' };
+  }
+
+  function renderTools() {
+    const s = tl.status;
+    if (!s) return;
+    const ul = $('toolsList');
+    ul.textContent = '';
+    for (const t of s.tools) {
+      const li = document.createElement('li');
+      li.dataset.id = t.id;
+      const b = document.createElement('b');
+      b.textContent = t.name;
+      const info = toolInfo(t);
+      const st2 = document.createElement('span');
+      st2.className = 'st ' + info.cls;
+      st2.textContent = info.text;
+      const bar = document.createElement('progress');
+      bar.className = 'hidden';
+      li.append(b, document.createTextNode(' - ' + t.purpose), st2, bar);
+      ul.appendChild(li);
+    }
+    const missing = s.tools.filter((t) => !t.found);
+    const managed = s.tools.filter((t) => t.source === 'managed');
+    $('toolsIntro').textContent = !s.supported
+      ? 'Install mpv, yt-dlp and Deno with your system\'s package manager, then restart WatchParty.'
+      : missing.length
+        ? 'WatchParty needs a few free helper programs. With your OK, it downloads the ones that are not installed yet.'
+        : 'Everything WatchParty needs is installed.';
+    $('toolsNote').textContent = s.supported
+      ? `Downloaded only from the projects' official GitHub releases into ${s.dir}. No administrator rights needed, and each file is checked against its published SHA-256 before it is used.`
+      : '';
+    $('toolsInstall').classList.toggle('hidden', !s.supported || !missing.length);
+    $('toolsInstall').disabled = tl.busy;
+    $('toolsUpdate').classList.toggle('hidden', !s.supported || !managed.length || tl.busy);
+    $('toolsLater').textContent = tl.busy ? 'Cancel' : missing.length ? 'Not now' : 'Close';
+  }
+
+  function toolsMessage(text) {
+    $('toolsMsg').textContent = text || '';
+    $('toolsMsg').classList.toggle('hidden', !text);
+  }
+
+  async function refreshTools() {
+    tl.status = await window.api.toolsStatus();
+    renderTools();
+    return tl.status;
+  }
+
+  async function openTools() {
+    $('toolsCard').classList.remove('hidden');
+    toolsMessage('');
+    const s = await refreshTools();
+    const missing = s.tools.filter((t) => !t.found).map((t) => t.id);
+    if (s.supported && missing.length) {
+      const r = await window.api.toolsPlan(missing); // sizes and versions only
+      if (r.ok) for (const p of r.plans) tl.plans[p.id] = p;
+      else toolsMessage(r.error);
+      renderTools();
+    }
+  }
+
+  function closeTools() {
+    $('toolsCard').classList.add('hidden');
+  }
+
+  window.api.onTools((ev) => {
+    if (ev.phase === 'updated') return addMessage('', ev.message, true);
+    const li = document.querySelector(`#toolsList li[data-id="${ev.id}"]`);
+    if (!li) return;
+    const label = li.querySelector('.st');
+    const bar = li.querySelector('progress');
+    if (ev.phase === 'download') {
+      bar.classList.remove('hidden');
+      bar.max = ev.total || 1;
+      bar.value = ev.received || 0;
+      label.className = 'st';
+      label.textContent = `Downloading ${mb(ev.received || 0)}${ev.total ? ' of ' + mb(ev.total) : ''}`;
+    } else if (ev.phase === 'install' || ev.phase === 'check') {
+      bar.removeAttribute('value'); // busy, no percentage
+      label.textContent = ev.phase === 'install' ? 'Installing...' : 'Checking that it starts...';
+    } else if (ev.phase === 'done') {
+      bar.classList.add('hidden');
+      label.className = 'st ok';
+      label.textContent = 'Installed. ' + (ev.message || '');
+    } else if (ev.phase === 'error') {
+      bar.classList.add('hidden');
+      label.className = 'st bad';
+      label.textContent = ev.message;
+    }
+  });
+
+  async function runInstall(ids) {
+    tl.busy = true;
+    renderTools();
+    toolsMessage('');
+    const res = await window.api.toolsInstall(ids);
+    tl.busy = false;
+    if (!res.results) {
+      await refreshTools();
+      return toolsMessage(res.error || 'Could not install.');
+    }
+    tl.status = { ...tl.status, tools: res.tools };
+    const failed = res.results.filter((r) => !r.ok);
+    // Keep the per-tool outcome visible: re-render, then restore the failure texts.
+    renderTools();
+    for (const r of failed) {
+      const l = document.querySelector(`#toolsList li[data-id="${r.id}"] .st`);
+      if (l) l.textContent = 'Not installed. ' + r.error;
+    }
+    if (failed.length) toolsMessage('Some downloads did not finish. You can try again.');
+    else {
+      toolsMessage('All set. You can play videos now.');
+      setTimeout(() => !tl.busy && closeTools(), 2500);
+    }
+  }
+
+  $('toolsInstall').addEventListener('click', () => {
+    runInstall(tl.status.tools.filter((t) => !t.found).map((t) => t.id));
+  });
+
+  $('toolsUpdate').addEventListener('click', async () => {
+    tl.busy = true;
+    renderTools();
+    toolsMessage('Checking for newer versions...');
+    const notes = [];
+    const managed = tl.status.tools.filter((t) => t.source === 'managed');
+    if (managed.some((t) => t.id === 'ytdlp')) {
+      const r = await window.api.toolsUpdateYtdlp();
+      notes.push(r.ok ? `yt-dlp ${r.version}` : 'yt-dlp: ' + r.message);
+    }
+    const others = managed.filter((t) => t.id !== 'ytdlp').map((t) => t.id);
+    const plans = others.length ? await window.api.toolsPlan(others) : { ok: true, plans: [] };
+    const outdated = plans.ok ? plans.plans.filter((p) => p.version && p.version !== (managed.find((t) => t.id === p.id) || {}).version).map((p) => p.id) : [];
+    tl.busy = false;
+    await refreshTools();
+    if (outdated.length) return runInstall(outdated);
+    toolsMessage(`Up to date. ${notes.join('. ')}`.trim());
+  });
+
+  $('toolsLater').addEventListener('click', () => {
+    if (tl.busy) return window.api.toolsCancel();
+    localStorage.setItem(TOOLS_ASKED_KEY, '1');
+    closeTools();
+  });
+
+  $('toolsBtn').addEventListener('click', () => {
+    if ($('toolsCard').classList.contains('hidden')) openTools();
+    else closeTools();
+  });
+
+  // First run: ask (once for web-link tools, every launch while mpv itself is missing).
+  refreshTools().then((s) => {
+    if (!s.supported) return;
+    const mpvMissing = s.tools.some((t) => t.id === 'mpv' && !t.found);
+    const webMissing = s.tools.some((t) => t.id !== 'mpv' && !t.found);
+    if (mpvMissing || (webMissing && !localStorage.getItem(TOOLS_ASKED_KEY))) openTools();
+  });
+
   // ---------- opening media ----------
   async function loadMedia(target, hostMedia, localFile) {
     showWarning('');
     st.playbackStarted = false; // loading resets the player; don't read that as a user action
     const res = await window.api.mpvLoad(target);
-    if (!res.ok) return showWarning(res.error);
+    if (!res.ok) {
+      if (res.needTools) openTools();
+      return showWarning(res.error);
+    }
     st.localFile = localFile || null;
     if (st.isHost) {
       st.hostMedia = hostMedia;

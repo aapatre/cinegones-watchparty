@@ -6,7 +6,7 @@ Status: phase 1 and 2 (rooms, synced playback with local files or URLs, chat). C
 
 ## Setup
 
-1. Install [Node.js](https://nodejs.org) and [mpv](https://mpv.io/installation/) (add it to PATH, or set `mpvPath` in `config.json`). For YouTube links also install [yt-dlp](https://github.com/yt-dlp/yt-dlp) and keep it on PATH.
+1. Install [Node.js](https://nodejs.org). **mpv, yt-dlp and Deno are installed by the app itself** the first time it runs (Windows): it asks first, see *Helper programs* below. You can still use your own: mpv from `mpvPath` in `config.json`, PATH or the usual install folders; yt-dlp and Deno from PATH.
 2. `npm install`
 3. Copy `config.example.json` to `config.json` and fill in your Supabase **Project URL** and **anon** key (Project Settings -> API). Never put the `service_role` key here. `config.json` is git-ignored.
 4. `npm start`
@@ -21,6 +21,17 @@ No database tables are needed: rooms are Realtime Broadcast/Presence channels na
 - **Shared control:** by default **everyone** can pause, resume, seek and change the speed with mpv's own controls and keys; the whole room follows, and the chat shows who did what ("Bea paused the video"). The host can switch this off with the *Let everyone control playback* checkbox, after which only the host's player steers the room and guests are put back in sync. Volume, subtitles and audio tracks always stay personal.
 - **Video quality** (YouTube and other web links): everyone picks their own in the sidebar, from 360p up to 2160p or *Best available*; the default is **1080p**. If the exact height isn't offered, the next lower one is used. It's personal: your choice is remembered on your PC and never changes anyone else's picture. Changing it mid-video reloads your own player at the same spot (the sidebar shows what you're actually playing). If the *host* changes quality, the room pauses at that spot until they press play. Up to 1080p the app asks for H.264 (decodes on any GPU); above that it prefers VP9 over AV1, which is slow to decode on many PCs.
 - **Sync now** (guests, in the sidebar): jump to exactly where the host is, right away, instead of waiting for the next 2 s update. It also un-pauses you if you paused locally, and re-sends the host's link if you missed it.
+
+## Helper programs (mpv, yt-dlp, Deno)
+
+Everyone sets up their own PC. When something is missing, a **Set up WatchParty** card in the sidebar lists what is needed with real sizes and versions, and **nothing is downloaded until you click *Download and install*** (*Not now* is remembered; the *Tools* button reopens it any time).
+
+- **mpv** plays the videos. **yt-dlp** opens YouTube and other web links. **Deno** is the JavaScript runtime yt-dlp needs to read YouTube. Only mpv is needed for local files.
+- Files go to `%LOCALAPPDATA%\WatchParty\tools`: no administrator rights, nothing added to your system PATH. Your own installs are used when found (an mpv path in `config.json` wins, then WatchParty's copy, then PATH and the usual folders).
+- Downloads come **only from the projects' official GitHub releases** (mpv: the Windows builds mpv.io links to, `shinchiro/mpv-winbuild-cmake`; `yt-dlp/yt-dlp`; `denoland/deno`). Any other host, or a redirect away from GitHub, is refused. Every file is checked against the SHA-256 GitHub publishes for it before it is used, and a failed or tampered download never replaces a working install. After installing, each program is started once to prove it works.
+- WatchParty's own yt-dlp updates itself at most once a day (YouTube breaks old versions); *Tools -> Update* also updates mpv and Deno. A yt-dlp you installed yourself is never touched.
+- Windows only for now. On other systems the card explains what to install with your package manager.
+- Tests/CI: set `WATCHPARTY_TOOLS_DIR` to use another folder, and `WATCHPARTY_MANAGED_ONLY=1` to ignore tools installed elsewhere (simulates a fresh PC).
 
 ## How it works
 

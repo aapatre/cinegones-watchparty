@@ -3,6 +3,7 @@ const { app, BrowserWindow, ipcMain, dialog, screen } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { MpvController, isValidQuality, DEFAULT_QUALITY } = require('./mpv');
+const tools = require('./tools');
 const { attachWindow, isSupported } = require('./videohost');
 
 // Layout: [ video area | sidebar ]. The sidebar is the web UI. On Windows, mpv's own window is
@@ -32,6 +33,16 @@ function readConfig() {
 
 function send(payload) {
   if (win && !win.isDestroyed()) win.webContents.send('mpv', payload);
+}
+
+function sendTools(payload) {
+  if (win && !win.isDestroyed()) win.webContents.send('tools', payload);
+}
+
+// config.json may be missing or broken; tool lookup should still work then.
+function toolsConfig() {
+  const cfg = readConfig();
+  return cfg.error ? {} : cfg;
 }
 
 // ---------- video area ----------
@@ -66,8 +77,11 @@ async function attachVideo() {
 function getMpv() {
   if (mpv) return mpv;
   const cfg = readConfig();
+  const found = tools.resolveAll(toolsConfig());
   mpv = new MpvController({
-    mpvPath: process.env.MPV_PATH || cfg.mpvPath || 'mpv',
+    // Your own mpv (config / MPV_PATH), else WatchParty's installed copy, else one on this PC.
+    mpvPath: found.mpv.found ? found.mpv.path : process.env.MPV_PATH || cfg.mpvPath || 'mpv',
+    env: tools.buildEnv(found), // so mpv finds yt-dlp and yt-dlp finds Deno, wherever they are
     logFile: MPV_LOG(),
     rect: isSupported() ? videoRect() : null,
     quality,
@@ -178,6 +192,9 @@ ipcMain.handle('dialog:openFile', async () => {
 ipcMain.handle('mpv:load', async (_e, target) => {
   const bad = validateTarget(target);
   if (bad) return { ok: false, error: bad };
+  if (/^https?:\/\//i.test(target) && !tools.findTool('ytdlp', { cfg: toolsConfig() }).found) {
+    return { ok: false, needTools: true, error: 'Web links need yt-dlp (and Deno for YouTube). Click Tools in the sidebar to install them.' };
+  }
   try {
     await getMpv().load(target);
     await attachVideo();
@@ -192,8 +209,9 @@ ipcMain.handle('mpv:load', async (_e, target) => {
     const missing = err.code === 'ENOENT';
     return {
       ok: false,
+      needTools: missing,
       error: missing
-        ? 'mpv was not found. Install it (https://mpv.io) or set mpvPath in config.json / MPV_PATH.'
+        ? 'mpv was not found. Click Tools in the sidebar to install it (or set mpvPath in config.json).'
         : err.message,
     };
   }
@@ -239,7 +257,54 @@ ipcMain.handle('mpv:seek', async (_e, pos) => {
   }
 });
 
-app.whenReady().then(createWindow);
+// ---------- helper programs (mpv, yt-dlp, Deno) ----------
+let installing = null; // { abort } while a download/install runs
+
+ipcMain.handle('tools:status', () => ({
+  supported: process.platform === 'win32',
+  dir: tools.toolsDir(),
+  tools: tools.status(toolsConfig()),
+}));
+
+// What would be downloaded (version, size) for the given tools; nothing is downloaded yet.
+ipcMain.handle('tools:plan', async (_e, ids) => {
+  if (!Array.isArray(ids) || !ids.every(tools.isTool)) return { ok: false, error: 'Unknown tool' };
+  const plans = await tools.getPlans(ids);
+  return { ok: true, plans: plans.map((p) => (p.plan ? { id: p.id, version: p.plan.version, size: p.plan.size } : { id: p.id, error: p.error })) };
+});
+
+ipcMain.handle('tools:install', async (_e, ids) => {
+  if (process.platform !== 'win32') return { ok: false, error: 'Automatic install is only available on Windows.' };
+  if (!Array.isArray(ids) || !ids.length || !ids.every(tools.isTool)) return { ok: false, error: 'Unknown tool' };
+  if (installing) return { ok: false, error: 'An install is already running.' };
+  if (mpv && ids.includes('mpv')) return { ok: false, error: 'Close the video window before updating mpv.' };
+  const ac = new AbortController();
+  installing = { abort: () => ac.abort() };
+  try {
+    const results = await tools.installMany(ids, { signal: ac.signal, onProgress: sendTools });
+    return { ok: results.every((r) => r.ok), results, tools: tools.status(toolsConfig()) };
+  } finally {
+    installing = null;
+  }
+});
+
+ipcMain.handle('tools:cancel', () => {
+  if (installing) installing.abort();
+  return true;
+});
+
+ipcMain.handle('tools:update-ytdlp', () => tools.updateYtdlp());
+
+app.whenReady().then(() => {
+  createWindow();
+  // Keep WatchParty's own yt-dlp current (YouTube breaks old versions); quietly, once a day.
+  setTimeout(() => {
+    tools
+      .maybeAutoUpdateYtdlp()
+      .then((res) => res && res.ok && sendTools({ id: 'ytdlp', phase: 'updated', message: `yt-dlp updated to ${res.version}` }))
+      .catch(() => {});
+  }, 20000);
+});
 
 app.on('before-quit', () => {
   // Synchronous: the process may exit before an async stop() could finish, leaving mpv running.
