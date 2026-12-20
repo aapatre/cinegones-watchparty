@@ -42,6 +42,18 @@
             <button id="openUrl">Play</button>
           </div>
         </div>
+        <label class="muted" title="Only for YouTube and other web links. Your own setting: it does not affect anyone else.">Video quality (web links)
+          <select id="quality">
+            <option value="0">Best available</option>
+            <option value="2160">2160p (4K)</option>
+            <option value="1440">1440p</option>
+            <option value="1080" selected>1080p (default)</option>
+            <option value="720">720p</option>
+            <option value="480">480p</option>
+            <option value="360">360p</option>
+          </select>
+        </label>
+        <p id="qualityNow" class="muted hidden"></p>
         <p id="mediaInfo" class="muted">No media loaded.</p>
         <p id="warning" class="warn hidden"></p>
         <label id="controlToggle" class="muted hidden"><input type="checkbox" id="guestControl" checked /> Let everyone control playback</label>

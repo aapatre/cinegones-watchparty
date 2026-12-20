@@ -7,7 +7,28 @@ const os = require('node:os');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
 
-const OBSERVED = ['time-pos', 'pause', 'speed', 'duration', 'path', 'fullscreen'];
+const OBSERVED = ['time-pos', 'pause', 'speed', 'duration', 'path', 'fullscreen', 'video-params/h'];
+
+// Video quality for web links (YouTube etc.), as a maximum height in pixels. 0 = best available.
+const QUALITIES = [0, 2160, 1440, 1080, 720, 480, 360];
+const DEFAULT_QUALITY = 1080;
+
+function isValidQuality(h) {
+  return QUALITIES.includes(h);
+}
+
+// yt-dlp format selector for "at most <height>p". If that exact height is not offered, the next
+// lower one is used, and as a last resort whatever plays.
+// Codec preference, because AV1 often falls back to slow software decoding:
+//  - up to 1080p: H.264 (avc1), which every GPU decodes (YouTube offers it up to 1080p);
+//  - above 1080p: VP9 (vp09), which most GPUs from the last ~8 years decode. H.264 must not be
+//    preferred there, or it would win with its 1080p stream over a higher VP9 one.
+function ytdlFormat(height = DEFAULT_QUALITY) {
+  if (!isValidQuality(height)) height = DEFAULT_QUALITY;
+  if (height === 0) return 'bv*[vcodec^=vp09]+ba/bv*+ba/b';
+  if (height > 1080) return `bv*[height<=${height}][vcodec^=vp09]+ba/bv*[height<=${height}]+ba/b[height<=${height}]/b`;
+  return `bv*[height<=${height}][vcodec^=avc1]+ba/b[height<=${height}][vcodec^=avc1]/bv*[height<=${height}]+ba/b[height<=${height}]/b`;
+}
 
 function defaultSocketPath() {
   const id = `${process.pid}-${Date.now().toString(36)}`;
@@ -28,8 +49,9 @@ function tryConnect(socketPath) {
 }
 
 class MpvController extends EventEmitter {
-  constructor({ mpvPath = 'mpv', socketPath = defaultSocketPath(), spawnFn = spawn, connectAttempts = 60, logFile = null, rect = null } = {}) {
+  constructor({ mpvPath = 'mpv', socketPath = defaultSocketPath(), spawnFn = spawn, connectAttempts = 60, logFile = null, rect = null, quality = DEFAULT_QUALITY } = {}) {
     super();
+    this.quality = isValidQuality(quality) ? quality : DEFAULT_QUALITY;
     this.logFile = logFile;
     this.rect = rect; // initial window rect in physical px ({x,y,width,height}), or null for mpv's default
     this.mpvPath = mpvPath;
@@ -72,9 +94,7 @@ class MpvController extends EventEmitter {
       // mpv's own on-screen controls: stay visible a bit longer after the mouse stops, and
       // skip the minimize/close buttons (the host window owns those).
       '--script-opts=osc-hidetimeout=2500,osc-windowcontrols=no',
-      // YouTube & co: prefer H.264 up to 1080p. It decodes on the GPU on almost every PC; AV1 often
-      // falls back to slow software decoding. Falls back to anything playable.
-      '--ytdl-format=bv*[height<=1080][vcodec^=avc1]+ba/b[height<=1080][vcodec^=avc1]/bv*[height<=1080]+ba/b[height<=1080]/b',
+      `--ytdl-format=${ytdlFormat(this.quality)}`, // this person's quality choice for web links
     ];
     if (this.logFile) args.push(`--log-file=${this.logFile}`);
     if (this.rect) {
@@ -190,6 +210,26 @@ class MpvController extends EventEmitter {
     await this.command('loadfile', target, 'replace');
   }
 
+  // Choose the quality used for web links from now on (takes effect on the next load / reload).
+  async setQuality(height) {
+    if (!isValidQuality(height)) throw new Error('Unknown quality');
+    this.quality = height;
+    if (this.running) await this.setProperty('ytdl-format', ytdlFormat(height));
+  }
+
+  // Reload the current web link at the same position, e.g. to apply a new quality. The player
+  // is left paused. Returns false (and does nothing) when no web link is playing.
+  async reload() {
+    if (!this.running) return false;
+    const current = await this.command('get_property', 'path').catch(() => null);
+    if (typeof current !== 'string' || !/^https?:\/\//i.test(current)) return false;
+    let pos = await this.command('get_property', 'time-pos').catch(() => 0);
+    if (typeof pos !== 'number' || !(pos > 0)) pos = 0;
+    await this.setProperty('pause', true);
+    await this.command('loadfile', current, 'replace', -1, `start=${pos.toFixed(2)}`);
+    return true;
+  }
+
   _cleanup() {
     for (const { reject, timer } of this.pending.values()) {
       clearTimeout(timer);
@@ -224,4 +264,4 @@ class MpvController extends EventEmitter {
   }
 }
 
-module.exports = { MpvController, defaultSocketPath };
+module.exports = { MpvController, defaultSocketPath, ytdlFormat, isValidQuality, QUALITIES, DEFAULT_QUALITY };

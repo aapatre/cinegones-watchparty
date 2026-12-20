@@ -240,7 +240,7 @@
   }
 
   // ---------- mpv events ----------
-  const PROP_MAP = { 'time-pos': 'pos', pause: 'pause', speed: 'speed', duration: 'duration', path: 'path' };
+  const PROP_MAP = { 'time-pos': 'pos', pause: 'pause', speed: 'speed', duration: 'duration', path: 'path', 'video-params/h': 'videoHeight' };
 
   window.api.onMpv((ev) => {
     if (ev.kind === 'prop') {
@@ -249,6 +249,7 @@
       st.local[key] = ev.data;
       if (st.isHost && (ev.name === 'pause' || ev.name === 'speed')) sendState(ev.name);
       if (ev.name === 'path') st.playbackStarted = false; // a new file: its first restart is not a user seek
+      if (ev.name === 'video-params/h') showPicture(ev.data);
       if (ev.name === 'pause' || ev.name === 'speed') detectGuestChange(ev.name, ev.data);
       if (ev.name === 'duration' && ev.data != null) {
         if (st.mediaLabel) showMedia(st.mediaLabel, false);
@@ -265,6 +266,42 @@
       showWarning(ev.message);
     }
   });
+
+  // ---------- video quality (personal: never sent to the room) ----------
+  const QUALITY_KEY = 'wp.quality';
+
+  function showPicture(height) {
+    const el = $('qualityNow');
+    el.textContent = height > 0 ? `Playing at ${height}p` : '';
+    el.classList.toggle('hidden', !(height > 0));
+  }
+
+  $('quality').addEventListener('change', async () => {
+    const height = Number($('quality').value);
+    localStorage.setItem(QUALITY_KEY, String(height));
+    const webLink = /^https?:\/\//i.test(st.local.path || '');
+    if (webLink) {
+      // The reload pauses and restarts the player; that must not look like the user's own actions.
+      st.playbackStarted = false;
+      showMedia(st.mediaLabel || st.local.path, true);
+    }
+    const res = await window.api.mpvQuality(height);
+    if (!res.ok) return showWarning(res.error || 'Could not change the quality.');
+    if (res.reloaded) {
+      const label = height === 0 ? 'the best available quality' : height + 'p';
+      addMessage('', `Switching your video to ${label}. It starts paused at the same spot${st.isHost ? '' : '; the host\'s next update resumes it'}.`, true);
+    }
+  });
+
+  // Restore this person's last choice (the main process starts at 1080p).
+  (() => {
+    const saved = Number(localStorage.getItem(QUALITY_KEY));
+    const select = $('quality');
+    if (localStorage.getItem(QUALITY_KEY) !== null && [...select.options].some((o) => Number(o.value) === saved)) {
+      select.value = String(saved);
+      window.api.mpvQuality(saved);
+    }
+  })();
 
   // ---------- opening media ----------
   async function loadMedia(target, hostMedia, localFile) {

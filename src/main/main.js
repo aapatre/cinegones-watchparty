@@ -2,7 +2,7 @@
 const { app, BrowserWindow, ipcMain, dialog, screen } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
-const { MpvController } = require('./mpv');
+const { MpvController, isValidQuality, DEFAULT_QUALITY } = require('./mpv');
 const { attachWindow, isSupported } = require('./videohost');
 
 // Layout: [ video area | sidebar ]. The sidebar is the web UI. On Windows, mpv's own window is
@@ -15,6 +15,7 @@ let win = null; // UI window
 let mpv = null;
 let mpvWin = null; // glue handle for mpv's window (null = not attached / unsupported platform)
 let mpvFullscreen = false;
+let quality = DEFAULT_QUALITY; // this person's max video height for web links (0 = best); personal, never shared
 
 const MPV_LOG = () => path.join(app.getPath('userData'), 'mpv.log');
 
@@ -69,6 +70,7 @@ function getMpv() {
     mpvPath: process.env.MPV_PATH || cfg.mpvPath || 'mpv',
     logFile: MPV_LOG(),
     rect: isSupported() ? videoRect() : null,
+    quality,
   });
   // mpv reports time-pos every frame; the UI only needs a few updates per second. The throttle
   // must never drop the *last* value (e.g. right after loading or pausing, when no further
@@ -210,6 +212,20 @@ ipcMain.handle('mpv:set', async (_e, name, value) => {
     return true;
   } catch {
     return false;
+  }
+});
+
+// Quality for web links. Applies to the next load, and to the current web link right away
+// (reloaded at the same position, paused).
+ipcMain.handle('mpv:quality', async (_e, height) => {
+  if (!isValidQuality(height)) return { ok: false, error: 'Unknown quality' };
+  quality = height;
+  if (!mpv) return { ok: true, reloaded: false };
+  try {
+    await mpv.setQuality(height);
+    return { ok: true, reloaded: await mpv.reload() };
+  } catch (err) {
+    return { ok: false, error: err.message };
   }
 });
 

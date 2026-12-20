@@ -4,9 +4,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const net = require('node:net');
 const { EventEmitter } = require('node:events');
-const { MpvController, defaultSocketPath } = require('../src/main/mpv');
+const { MpvController, defaultSocketPath, ytdlFormat, isValidQuality } = require('../src/main/mpv');
 
-function startFakeMpv(socketPath) {
+// `replies` maps "get_property:<name>" to the value the fake returns for it.
+function startFakeMpv(socketPath, replies = {}) {
   const received = [];
   let client = null;
   const server = net.createServer((sock) => {
@@ -20,7 +21,9 @@ function startFakeMpv(socketPath) {
         const msg = JSON.parse(buf.slice(0, nl));
         buf = buf.slice(nl + 1);
         received.push(msg.command);
-        sock.write(JSON.stringify({ request_id: msg.request_id, error: 'success', data: null }) + '\n');
+        const key = `${msg.command[0]}:${msg.command[1]}`;
+        const data = key in replies ? replies[key] : null;
+        sock.write(JSON.stringify({ request_id: msg.request_id, error: 'success', data }) + '\n');
       }
     });
   });
@@ -54,7 +57,7 @@ test('connects, observes properties, sends commands and emits events', async () 
 
   await mpv.start();
   const observed = fake.received.filter((c) => c[0] === 'observe_property').map((c) => c[2]);
-  assert.deepEqual(observed, ['time-pos', 'pause', 'speed', 'duration', 'path', 'fullscreen']);
+  assert.deepEqual(observed, ['time-pos', 'pause', 'speed', 'duration', 'path', 'fullscreen', 'video-params/h']);
 
   await mpv.load('C:\\movie.mkv');
   assert.deepEqual(fake.received.slice(-2), [
@@ -107,6 +110,74 @@ test('opens a borderless window at the given rect and exposes its window id', as
   } });
   await plain.start().catch(() => {});
   assert.ok(!spawnedArgs.some((a) => a.startsWith('--geometry')));
+});
+
+test('quality maps to a yt-dlp format that falls back to the next lower height', () => {
+  assert.ok(isValidQuality(1080) && isValidQuality(0) && !isValidQuality(999) && !isValidQuality('1080'));
+  const f1080 = ytdlFormat(1080);
+  assert.match(f1080, /^bv\*\[height<=1080\]\[vcodec\^=avc1\]\+ba\//, 'H.264 up to 1080p first');
+  assert.ok(f1080.endsWith('/b'), 'last resort: whatever plays');
+  assert.ok(!f1080.includes('height<=2160'), 'never above the chosen height');
+  assert.equal(ytdlFormat(), f1080, '1080p is the default');
+  assert.equal(ytdlFormat(999), f1080, 'unknown values fall back to the default');
+  assert.ok(!ytdlFormat(0).includes('height<=') && ytdlFormat(0).endsWith('/b'), 'best available has no height limit');
+  assert.ok(ytdlFormat(720).includes('height<=720') && !ytdlFormat(720).includes('1080'));
+  // Above 1080p H.264 must not be preferred (it would beat higher VP9 streams); VP9 first instead.
+  for (const h of [1440, 2160]) {
+    const f = ytdlFormat(h);
+    assert.ok(!f.includes('avc1'), `${h}p: no H.264 preference`);
+    assert.ok(f.startsWith(`bv*[height<=${h}][vcodec^=vp09]+ba/`), `${h}p: VP9 first`);
+    assert.ok(f.includes(`bv*[height<=${h}]+ba`) && f.endsWith('/b'), `${h}p: falls back to any codec, then anything`);
+  }
+  assert.ok(ytdlFormat(0).startsWith('bv*[vcodec^=vp09]+ba/'));
+});
+
+test('starts with the chosen quality and can change it while running', async () => {
+  const socketPath = defaultSocketPath();
+  const fake = await startFakeMpv(socketPath);
+  let spawnedArgs = null;
+  const proc = new EventEmitter();
+  proc.kill = () => {};
+  const mpv = new MpvController({ socketPath, quality: 720, spawnFn: (_c, args) => { spawnedArgs = args; return proc; } });
+  await mpv.start();
+  assert.ok(spawnedArgs.includes(`--ytdl-format=${ytdlFormat(720)}`));
+
+  await mpv.setQuality(480);
+  assert.deepEqual(fake.received.at(-1), ['set_property', 'ytdl-format', ytdlFormat(480)]);
+  await assert.rejects(mpv.setQuality(123), /Unknown quality/);
+  assert.equal(mpv.quality, 480, 'a rejected value changes nothing');
+  await mpv.stop();
+  await fake.close();
+
+  // Default when nothing is chosen.
+  const def = new MpvController({ socketPath: defaultSocketPath(), connectAttempts: 1, spawnFn: (_c, args) => { spawnedArgs = args; return proc; } });
+  await def.start().catch(() => {});
+  assert.ok(spawnedArgs.includes(`--ytdl-format=${ytdlFormat(1080)}`));
+});
+
+test('reload() restarts a web link at the same position, paused; ignores local files', async () => {
+  const socketPath = defaultSocketPath();
+  const fake = await startFakeMpv(socketPath, { 'get_property:path': 'https://youtu.be/abc', 'get_property:time-pos': 123.456 });
+  const proc = new EventEmitter();
+  proc.kill = () => {};
+  const mpv = new MpvController({ socketPath, spawnFn: () => proc });
+  await mpv.start();
+  assert.equal(await mpv.reload(), true);
+  assert.deepEqual(fake.received.slice(-2), [
+    ['set_property', 'pause', true],
+    ['loadfile', 'https://youtu.be/abc', 'replace', -1, 'start=123.46'],
+  ]);
+  await mpv.stop();
+  await fake.close();
+
+  const local = await startFakeMpv((socketPath + '-b'), { 'get_property:path': 'C:\\movie.mkv', 'get_property:time-pos': 50 });
+  const mpv2 = new MpvController({ socketPath: socketPath + '-b', spawnFn: () => proc });
+  await mpv2.start();
+  const before = local.received.length;
+  assert.equal(await mpv2.reload(), false);
+  assert.ok(!local.received.slice(before).some((c) => c[0] === 'loadfile'), 'a local file is not reloaded');
+  await mpv2.stop();
+  await local.close();
 });
 
 test('start() fails clearly when mpv cannot be launched', async () => {
