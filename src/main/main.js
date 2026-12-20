@@ -70,7 +70,22 @@ function getMpv() {
     logFile: MPV_LOG(),
     rect: isSupported() ? videoRect() : null,
   });
-  let lastTimePos = 0;
+  // mpv reports time-pos every frame; the UI only needs a few updates per second. The throttle
+  // must never drop the *last* value (e.g. right after loading or pausing, when no further
+  // update comes), so a trailing timer always delivers the newest one.
+  const TIME_POS_MS = 250;
+  let lastTimePosSent = 0;
+  let pendingTimePos;
+  let timePosTimer = null;
+  const flushTimePos = () => {
+    timePosTimer = null;
+    lastTimePosSent = Date.now();
+    send({ kind: 'prop', name: 'time-pos', data: pendingTimePos });
+  };
+  mpv.once('exit', () => {
+    if (timePosTimer) clearTimeout(timePosTimer);
+    timePosTimer = null;
+  });
   mpv.on('property', (name, data) => {
     if (name === 'fullscreen') {
       // While mpv is fullscreen it owns the whole screen; afterwards we put it back.
@@ -79,10 +94,11 @@ function getMpv() {
       return;
     }
     if (name === 'time-pos') {
-      // mpv reports this every frame; the UI only needs a few updates per second.
-      const now = Date.now();
-      if (now - lastTimePos < 250) return;
-      lastTimePos = now;
+      pendingTimePos = data;
+      const wait = TIME_POS_MS - (Date.now() - lastTimePosSent);
+      if (wait <= 0 && !timePosTimer) flushTimePos();
+      else if (!timePosTimer) timePosTimer = setTimeout(flushTimePos, Math.max(wait, 0));
+      return;
     }
     send({ kind: 'prop', name, data });
   });
