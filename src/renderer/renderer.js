@@ -85,10 +85,44 @@
   }
 
   // ---------- guest: follow the host ----------
+  // "Sync now": snap to the host immediately, even for small drift (normal sync tolerates ~0.3 s).
+  const FORCE_SYNC = { softThreshold: 0.15, hardThreshold: 0.15 };
+
+  function syncNow() {
+    if (st.isHost || !st.channel) return;
+    st.syncRequested = true;
+    clearTimeout(st.syncTimer);
+    st.syncTimer = setTimeout(() => {
+      if (st.syncRequested) addMessage('', 'No answer from the host. Are they still in the room?', true);
+      st.syncRequested = false;
+    }, 3000);
+    broadcast('request-state', { hasMedia: !!st.local.path });
+    const btn = $('syncNow');
+    btn.disabled = true;
+    btn.textContent = 'Syncing…';
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.textContent = 'Sync now';
+    }, 1000);
+  }
+
+  // Host side: a guest asked for the current state (and the media, if they have none yet).
+  function onStateRequest(req) {
+    if (!st.isHost) return;
+    if (st.hostMedia && !(req && req.hasMedia)) announceMedia();
+    sendState('sync');
+  }
+
   function onRemoteState(p) {
     if (st.isHost || !st.local.path || st.local.pos == null) return;
     if (p.reason === 'beat' && Date.now() < st.cooldownUntil) return;
-    const act = Sync.computeAction(st.local, p);
+    let options;
+    if (p.reason === 'sync' && st.syncRequested) {
+      options = FORCE_SYNC;
+      st.syncRequested = false;
+      clearTimeout(st.syncTimer);
+    }
+    const act = Sync.computeAction(st.local, p, options);
     if (act.pause !== undefined) window.api.mpvSet('pause', act.pause);
     if (act.seek !== undefined) {
       st.cooldownUntil = Date.now() + COOLDOWN_MS;
@@ -194,6 +228,7 @@
 
     ch.on('broadcast', { event: 'state' }, ({ payload }) => onRemoteState(payload));
     ch.on('broadcast', { event: 'media' }, ({ payload }) => onRemoteMedia(payload));
+    ch.on('broadcast', { event: 'request-state' }, ({ payload }) => onStateRequest(payload));
     ch.on('broadcast', { event: 'chat' }, ({ payload }) => addMessage(payload.name, payload.text));
     ch.on('presence', { event: 'sync' }, renderMembers);
     ch.on('presence', { event: 'join' }, ({ key, newPresences }) => {
@@ -233,11 +268,13 @@
     $('role').textContent = host ? 'host' : 'guest';
     $('url').disabled = !host;
     $('openUrl').disabled = !host;
+    $('syncNow').classList.toggle('hidden', host); // guests only
     $('mediaInfo').textContent = host ? 'Pick a file or paste a URL to start.' : 'Waiting for the host to pick something. You can open your copy of the file once they do.';
     addMessage('', host ? 'Room created. Share the code with your friends.' : 'Joined room ' + code, true);
     if (host) st.heartbeat = setInterval(() => sendState('beat'), HEARTBEAT_MS);
   }
 
+  $('syncNow').addEventListener('click', syncNow);
   $('create').addEventListener('click', () => enterRoom(randomCode(), true));
   $('join').addEventListener('click', () => {
     const code = $('code').value.trim().toUpperCase();

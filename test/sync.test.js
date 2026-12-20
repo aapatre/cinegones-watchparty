@@ -48,6 +48,13 @@ test('follows host playback speed', () => {
   assert.deepEqual(computeAction(L(100), L(100, false, 1.5)), { speed: 1.5 });
 });
 
+test('"Sync now" thresholds snap even small drift (0.2 s) with a seek', () => {
+  const force = { softThreshold: 0.15, hardThreshold: 0.15 };
+  assert.deepEqual(computeAction(L(100), L(100.2), force), { seek: 100.2 });
+  assert.deepEqual(computeAction(L(100), L(100.1), force), {}, 'already within 0.15 s: leave alone');
+  assert.deepEqual(computeAction(L(100, true), L(100.2, false), force), { pause: false, seek: 100.2 });
+});
+
 test('no media loaded locally: no action', () => {
   assert.deepEqual(computeAction({ pos: null, pause: true, speed: 1 }, L(10)), {});
 });
