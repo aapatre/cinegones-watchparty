@@ -222,6 +222,14 @@ class MpvController extends EventEmitter {
       'ytdl=no,cache=yes,demuxer-max-bytes=400MiB,demuxer-max-back-bytes=100MiB,demuxer-readahead-secs=600,cache-pause-wait=4,network-timeout=60');
   }
 
+  // Add a subtitle file to what is playing and switch to it. Fails when nothing is loaded.
+  async addSubtitle(file, title) {
+    if (!this.running) throw new Error('No video is open yet.');
+    const loaded = await this.command('get_property', 'path').catch(() => null);
+    if (!loaded) throw new Error('No video is open yet.');
+    await this.command('sub-add', file, 'select', title || '');
+  }
+
   // Choose the quality used for web links from now on (takes effect on the next load / reload).
   async setQuality(height) {
     if (!isValidQuality(height)) throw new Error('Unknown quality');

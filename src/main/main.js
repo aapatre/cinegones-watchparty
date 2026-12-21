@@ -268,6 +268,52 @@ ipcMain.handle('dialog:openFile', async () => {
   return { path: p, name: path.basename(p), size };
 });
 
+// ---------- subtitles ----------
+// Anyone can add a subtitle file to their own player; a copy (up to 150 KB) can be sent to the room.
+// Shared ones arrive as text, are written to our own folder under a clean name and then loaded.
+const Subs = require('../shared/subs');
+const subsDir = () => path.join(app.getPath('userData'), 'subs');
+
+ipcMain.handle('sub:pick', async () => {
+  const res = await dialog.showOpenDialog(win, {
+    properties: ['openFile'],
+    filters: [{ name: 'Subtitles', extensions: Subs.EXTENSIONS }, { name: 'All files', extensions: ['*'] }],
+  });
+  if (res.canceled || !res.filePaths[0]) return { ok: false, canceled: true };
+  const p = res.filePaths[0];
+  const name = Subs.cleanName(path.basename(p));
+  if (!Subs.validExt(name)) return { ok: false, error: 'That is not a subtitle file (.srt, .ass, .ssa, .vtt, .sub or .sup).' };
+  let size;
+  try { size = fs.statSync(p).size; } catch { return { ok: false, error: 'Could not read that file.' }; }
+  if (size > Subs.MAX_FILE) return { ok: false, error: 'That subtitle file is too big (over 10 MB).' };
+  try {
+    if (!mpv) throw new Error('No video is open yet.');
+    await mpv.addSubtitle(p, name);
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+  // Small enough to share? Send the bytes; the page decides whether to.
+  return { ok: true, name, size, data: size <= Subs.MAX_SHARE ? fs.readFileSync(p).toString('base64') : null };
+});
+
+ipcMain.handle('sub:add', async (_e, payload) => {
+  if (!Subs.validShare(payload)) return { ok: false, error: 'bad subtitles' };
+  if (!mpv) return { ok: false, error: 'No video is open yet.' };
+  try {
+    const dir = subsDir();
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, `${Date.now().toString(36)}-${Subs.cleanName(payload.name)}`);
+    fs.writeFileSync(file, Buffer.from(payload.data, 'base64'));
+    await mpv.addSubtitle(file, Subs.cleanName(payload.name));
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+// Subtitles received from friends are temporary: clear the old ones on every start.
+app.whenReady().then(() => fs.rmSync(subsDir(), { recursive: true, force: true }));
+
 // ---------- streaming a file to friends who don't have it ----------
 // Host: the page may only read the one file the host picked in the dialog above (and only while
 // it lets friends stream). Guest: a local server feeds mpv; the bytes come from the host over

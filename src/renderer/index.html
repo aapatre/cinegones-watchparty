@@ -70,6 +70,11 @@
             <div class="row">
               <button id="openFile">Open file…</button>
             </div>
+            <div class="row">
+              <button id="openSub" class="secondary" title="Add a subtitle file (.srt, .ass, .ssa, .vtt, .sub, .sup) to the video that is playing">Subtitles…</button>
+            </div>
+            <label class="muted" title="A copy of the subtitle file (up to 150 KB) is sent to everyone in the room, and shows up in their player."><input type="checkbox" id="subShare" checked /> Share added subtitles with the room</label>
+            <label class="muted" title="Subtitles that friends share are added to your player and switched on. Untick to ignore them."><input type="checkbox" id="subAccept" checked /> Load subtitles friends share</label>
             <label class="muted" title="Friends who don't have the file can watch it straight from your PC, in the file's original quality. It uses your upload speed, one copy per friend who streams."><input type="checkbox" id="streamHost" checked /> Let friends stream this file from me</label>
             <p id="streamHostInfo" class="muted small hidden"></p>
             <div class="row">
@@ -135,6 +140,7 @@
   <script src="../shared/callutil.js"></script>
   <script src="../shared/layout.js"></script>
   <script src="../shared/streamproto.js"></script>
+  <script src="../shared/subs.js"></script>
   <script src="call.js"></script>
   <script src="stream.js"></script>
   <script src="renderer.js"></script>

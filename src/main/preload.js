@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('api', {
   mpvSeek: (pos) => ipcRenderer.invoke('mpv:seek', pos),
   mpvQuality: (height) => ipcRenderer.invoke('mpv:quality', height),
   onMpv: (cb) => ipcRenderer.on('mpv', (_e, payload) => cb(payload)),
+  subPick: () => ipcRenderer.invoke('sub:pick'),
+  subAdd: (payload) => ipcRenderer.invoke('sub:add', payload),
   // streaming a file from the host: the host side reads its own picked file, the guest side feeds mpv
   streamRead: (start, length) => ipcRenderer.invoke('stream:read', start, length),
   streamUnshare: () => ipcRenderer.send('stream:unshare'),

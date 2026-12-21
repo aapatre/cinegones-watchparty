@@ -47,6 +47,13 @@ builds `dist\WatchParty-<version>-Setup.exe`. Send that one file to your friends
 - **Video quality** (YouTube and other web links): everyone picks their own in the sidebar, from 360p up to 2160p or *Best available*; the default is **1080p**. If the exact height isn't offered, the next lower one is used. It's personal: your choice is remembered on your PC and never changes anyone else's picture. Changing it mid-video reloads your own player at the same spot (the sidebar shows what you're actually playing). If the *host* changes quality, the room pauses at that spot until they press play. Up to 1080p the app asks for H.264 (decodes on any GPU); above that it prefers VP9 over AV1, which is slow to decode on many PCs.
 - **Sync now** (guests, in the sidebar): jump to exactly where the host is, right away, instead of waiting for the next 2 s update. It also un-pauses you if you paused locally, and re-sends the host's link if you missed it.
 
+## Subtitles
+
+- Subtitles **inside** the video file (typical for MKV) always work: mpv lists every embedded track, and each person picks their own with mpv's controls or the `j` key (audio tracks: `#`). With *Watch the host's stream* they come along too, because the file is sent untouched.
+- Subtitles in a **separate file** (`.srt`, `.ass`, `.ssa`, `.vtt`, `.sub`, `.sup`): click **Subtitles…** in the sidebar (under *Video and settings*) and pick the file. It's added to your player and switched on.
+- **Share added subtitles with the room** (on by default) also sends a copy (files up to 150 KB, which covers normal subtitles) to everyone, who gets it as an extra track, switched on. Friends can untick **Load subtitles friends share** to ignore them. If a friend's video isn't open yet, it loads as soon as it is. The host keeps the latest shared subtitles and sends them to friends who join later. Larger files load for you only.
+- Subtitle choice and timing stay personal; only the file itself is shared. Sharing uses a single small message, so it costs nothing in Supabase limits.
+
 ## Streaming a file from the host
 
 If the host opens a file that friends don't have, they can **watch it straight from the host's PC**: a *Watch the host's stream* button appears in their sidebar (the host's *Let friends stream this file from me* checkbox is on by default; untick it to stop).

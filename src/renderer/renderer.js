@@ -315,6 +315,53 @@
     }
   }
 
+  // ---------- subtitles ----------
+  // Anyone can add a subtitle file to their own player. A copy (up to 150 KB) can also go to the
+  // room: everyone who accepts it gets it as an extra subtitle track, switched on. The host keeps
+  // the latest one and sends it again to friends who join later.
+  const Subs = window.WatchPartySubs;
+  st.pendingSubs = []; // received before our video was open
+  let lastSubAt = 0;
+
+  async function applySub(p, from) {
+    const r = await window.api.subAdd(p);
+    if (r.ok) return addMessage('', `${from} shared subtitles: ${p.name}`, true);
+    if (/No video/.test(r.error || '')) {
+      st.pendingSubs.push({ p, from });
+      return addMessage('', `${from} shared subtitles (${p.name}). They load as soon as your video opens.`, true);
+    }
+    showWarning('Could not load the shared subtitles: ' + (r.error || 'unknown error'));
+  }
+
+  function flushSubs() {
+    const todo = st.pendingSubs.splice(0);
+    for (const { p, from } of todo) applySub(p, from);
+  }
+
+  function onRemoteSub(p) {
+    if (!Subs.validShare(p)) return;
+    if (st.isHost) st.sharedSub = { name: p.name, data: p.data }; // for friends who join later
+    if (!$('subAccept').checked) return;
+    const now = Date.now();
+    if (now - lastSubAt < 3000) return; // a friend can't flood us
+    lastSubAt = now;
+    applySub({ name: p.name, data: p.data }, String(p.from || 'A friend').slice(0, 24));
+  }
+
+  $('openSub').addEventListener('click', async () => {
+    const r = await window.api.subPick();
+    if (r.canceled) return;
+    if (!r.ok) return showWarning(r.error || 'Could not add the subtitles.');
+    showWarning('');
+    addMessage('', `Subtitles added for you: ${r.name}`, true);
+    if (!$('subShare').checked || !st.channel) return;
+    if (!r.data) return addMessage('', 'That file is over 150 KB, so it was not shared. Only you see it.', true);
+    const payload = { name: r.name, data: r.data };
+    if (st.isHost) st.sharedSub = payload;
+    broadcast('sub', { from: st.name, ...payload });
+    addMessage('', 'You shared them with the room.', true);
+  });
+
   // ---------- streaming a file from the host ----------
   // Host: friends who don't have the file can stream it from this PC (peer to peer, original quality).
   // Guest: a button appears when the host's file can be streamed and you haven't opened your own copy.
@@ -429,6 +476,7 @@
       if (ev.name === 'path') st.playbackStarted = false; // a new file: its first restart is not a user seek
       if (ev.name === 'video-params/h') showPicture(ev.data);
       if (ev.name === 'pause' || ev.name === 'speed') detectGuestChange(ev.name, ev.data);
+      if (ev.name === 'duration' && ev.data != null && st.pendingSubs.length) flushSubs();
       if (ev.name === 'duration' && ev.data != null) {
         if (st.mediaLabel) showMedia(st.mediaLabel, false);
         if (st.isHost) announceMedia();
@@ -681,6 +729,7 @@
     if (st.isHost) {
       if (hostMedia.kind === 'file') hostMedia.stream = $('streamHost').checked;
       st.hostMedia = hostMedia;
+      st.sharedSub = null; // subtitles belong to the previous video
       if (hostMedia.kind === 'url') {
         st.stream.setShare(null);
         window.api.streamUnshare();
@@ -761,6 +810,7 @@
     });
 
     ch.on('broadcast', { event: 'fs' }, ({ payload }) => st.stream.onSignal(payload));
+    ch.on('broadcast', { event: 'sub' }, ({ payload }) => onRemoteSub(payload));
     ch.on('broadcast', { event: 'rtc' }, ({ payload }) => st.call.onSignal(payload));
     ch.on('broadcast', { event: 'state' }, ({ payload }) => onRemoteState(payload));
     ch.on('broadcast', { event: 'media' }, ({ payload }) => onRemoteMedia(payload));
@@ -774,7 +824,11 @@
       st.seen.add(key);
       const who = newPresences[0] && newPresences[0].name;
       addMessage('', (who || 'Someone') + ' joined', true);
-      if (st.isHost) { announceMedia(); sendSettings(); } // bring the newcomer up to date
+      if (st.isHost) { // bring the newcomer up to date
+        announceMedia();
+        sendSettings();
+        if (st.sharedSub) broadcast('sub', { from: st.name, ...st.sharedSub });
+      }
     });
     ch.on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
       if (key === st.clientId) return;
