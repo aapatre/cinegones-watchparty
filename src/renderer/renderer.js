@@ -74,9 +74,10 @@
     const all = Object.values(st.channel.presenceState()).flat();
     for (const m of all) {
       const li = document.createElement('li');
-      li.textContent = (m.name || 'Guest') + (m.host ? ' (host)' : '') + (m.id === st.clientId ? ' (you)' : '');
+      li.textContent = (m.name || 'Guest') + (m.host ? ' (host)' : '') + (m.id === st.clientId ? ' (you)' : '') + (m.call && m.call.in ? ' - in video chat' : '');
       ul.appendChild(li);
     }
+    if (st.call) st.call.onPresence(all); // who is in the video chat follows the same list
   }
 
   // ---------- messaging ----------
@@ -532,7 +533,18 @@
       config: { broadcast: { self: false }, presence: { key: st.clientId } },
     });
     st.channel = ch;
+    st.seen = new Set(); // people already announced as joined (a camera/mic change is an update, not a join)
+    st.call = window.WatchPartyCall.create({
+      myId: st.clientId,
+      myName: st.name,
+      send: (payload) => broadcast('rtc', payload),
+      setPresence: (call) => ch.track({ id: st.clientId, name: st.name, host, call: call || undefined }).catch(() => {}),
+      members: () => Object.values(ch.presenceState()).flat(),
+      iceServers: [...window.WatchPartyCallUtil.DEFAULT_ICE, ...(cfg.iceServers || [])],
+      notify: (text) => addMessage('', text, true),
+    });
 
+    ch.on('broadcast', { event: 'rtc' }, ({ payload }) => st.call.onSignal(payload));
     ch.on('broadcast', { event: 'state' }, ({ payload }) => onRemoteState(payload));
     ch.on('broadcast', { event: 'media' }, ({ payload }) => onRemoteMedia(payload));
     ch.on('broadcast', { event: 'request-state' }, ({ payload }) => onStateRequest(payload));
@@ -541,13 +553,16 @@
     ch.on('broadcast', { event: 'chat' }, ({ payload }) => addMessage(payload.name, payload.text));
     ch.on('presence', { event: 'sync' }, renderMembers);
     ch.on('presence', { event: 'join' }, ({ key, newPresences }) => {
-      if (key === st.clientId) return;
+      if (key === st.clientId || st.seen.has(key)) return;
+      st.seen.add(key);
       const who = newPresences[0] && newPresences[0].name;
       addMessage('', (who || 'Someone') + ' joined', true);
       if (st.isHost) { announceMedia(); sendSettings(); } // bring the newcomer up to date
     });
     ch.on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
       if (key === st.clientId) return;
+      if ((ch.presenceState()[key] || []).length) return; // still here: an update replaced the old entry
+      st.seen.delete(key);
       const who = leftPresences[0] && leftPresences[0].name;
       addMessage('', (who || 'Someone') + ' left', true);
     });
@@ -573,6 +588,7 @@
     $('stageHint').classList.remove('hidden');
     $('room').classList.remove('hidden');
     $('chatCard').classList.remove('hidden');
+    $('callCard').classList.remove('hidden');
     $('roomCode').textContent = code;
     $('role').textContent = host ? 'host' : 'guest';
     $('url').disabled = !host;

@@ -79,6 +79,24 @@
         <ul id="members"></ul>
       </section>
 
+      <section id="callCard" class="hidden">
+        <h3>Video chat</h3>
+        <p id="callCount" class="muted">Nobody is in the video chat yet.</p>
+        <div id="tiles"></div>
+        <div class="row">
+          <button id="callJoin">Join video chat</button>
+          <button id="callMic" class="secondary hidden">Mute</button>
+          <button id="callCam" class="secondary hidden">Camera off</button>
+          <button id="callLeave" class="secondary hidden">Leave</button>
+        </div>
+        <details id="callDevices" class="hidden">
+          <summary class="muted">Devices</summary>
+          <label class="muted">Microphone <select id="callMicSel"></select></label>
+          <label class="muted">Camera <select id="callCamSel"></select></label>
+        </details>
+        <p class="muted small">Your camera and microphone start only when you click Join, and go straight to your friends in this room. Use headphones, or friends hear the movie twice.</p>
+      </section>
+
       <section id="chatCard" class="hidden">
         <h3>Chat</h3>
         <div id="messages"></div>
@@ -92,6 +110,8 @@
 
   <script src="../../node_modules/@supabase/supabase-js/dist/umd/supabase.js"></script>
   <script src="../shared/sync.js"></script>
+  <script src="../shared/callutil.js"></script>
+  <script src="call.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

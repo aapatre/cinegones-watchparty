@@ -1,9 +1,11 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, screen, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { MpvController, isValidQuality, DEFAULT_QUALITY } = require('./mpv');
 const tools = require('./tools');
+const callUtil = require('../shared/callutil');
 const { attachWindow, isSupported } = require('./videohost');
 
 // Layout: [ video area | sidebar ]. The sidebar is the web UI. On Windows, mpv's own window is
@@ -168,12 +170,35 @@ function createWindow() {
   win.on('closed', () => {
     win = null;
   });
+  // The window only ever shows our own page: no pop-ups, no navigating elsewhere.
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+}
+
+// ---------- permissions ----------
+// Only our own page may use the camera and microphone (video chat); every other permission
+// (location, notifications, screen capture, ...) is always refused.
+const PAGE_URL = pathToFileURL(path.join(__dirname, '..', 'renderer', 'index.html')).href.toLowerCase();
+const isOurPage = (u) => typeof u === 'string' && u.split(/[?#]/)[0].toLowerCase() === PAGE_URL;
+
+function setupPermissions() {
+  const ses = session.defaultSession;
+  ses.setPermissionRequestHandler((_wc, permission, callback, details) => {
+    const types = (details && details.mediaTypes) || [];
+    callback(permission === 'media' && isOurPage(details && details.requestingUrl) && types.every((t) => t === 'audio' || t === 'video'));
+  });
+  ses.setPermissionCheckHandler((_wc, permission, _origin, details) => permission === 'media' && isOurPage(details && details.requestingUrl));
 }
 
 ipcMain.handle('config:get', () => {
   const cfg = readConfig();
-  return cfg.error ? cfg : { supabaseUrl: cfg.supabaseUrl, supabaseAnonKey: cfg.supabaseAnonKey };
+  if (cfg.error) return cfg;
+  return {
+    supabaseUrl: cfg.supabaseUrl,
+    supabaseAnonKey: cfg.supabaseAnonKey,
+    iceServers: callUtil.validIceServers(cfg.iceServers), // optional TURN relays for video chat
+  };
 });
 
 ipcMain.handle('dialog:openFile', async () => {
@@ -296,6 +321,7 @@ ipcMain.handle('tools:cancel', () => {
 ipcMain.handle('tools:update-ytdlp', () => tools.updateYtdlp());
 
 app.whenReady().then(() => {
+  setupPermissions();
   createWindow();
   // Keep WatchParty's own yt-dlp current (YouTube breaks old versions); quietly, once a day.
   setTimeout(() => {

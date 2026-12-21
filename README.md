@@ -22,6 +22,25 @@ No database tables are needed: rooms are Realtime Broadcast/Presence channels na
 - **Video quality** (YouTube and other web links): everyone picks their own in the sidebar, from 360p up to 2160p or *Best available*; the default is **1080p**. If the exact height isn't offered, the next lower one is used. It's personal: your choice is remembered on your PC and never changes anyone else's picture. Changing it mid-video reloads your own player at the same spot (the sidebar shows what you're actually playing). If the *host* changes quality, the room pauses at that spot until they press play. Up to 1080p the app asks for H.264 (decodes on any GPU); above that it prefers VP9 over AV1, which is slow to decode on many PCs.
 - **Sync now** (guests, in the sidebar): jump to exactly where the host is, right away, instead of waiting for the next 2 s update. It also un-pauses you if you paused locally, and re-sends the host's link if you missed it.
 
+## Video chat
+
+Click **Join video chat** in the sidebar. Your camera and microphone start **only then**, and everyone who has joined sees and hears each other in small tiles. Mute, turn the camera off, switch devices, or leave any time; the speaking person's tile gets a green outline.
+
+- **Use headphones.** The movie plays in mpv, which the microphone can't cancel out, so without headphones friends hear the movie twice.
+- Cameras and microphones go **directly between everyone's PCs** (WebRTC); only the small setup messages use the room channel. Nothing goes through Supabase, so its limits don't matter here.
+- Everyone connects to everyone, so each person uploads one copy of their camera per friend. The picture quality adapts to the group size, and rooms are limited to **6 people** in the video chat (the room itself can be larger).
+- Hover a tile to see whether that friend is connected **direct** or through a **relay**.
+- **Friends who can't connect:** about 1 in 10 home networks need a relay server (TURN). Add one to `config.json` (this file is never uploaded to GitHub), for example from a free plan at metered.ca or Cloudflare Realtime:
+
+  ```json
+  "iceServers": [
+    { "urls": ["turn:YOUR-TURN-HOST:443?transport=tcp"], "username": "...", "credential": "..." }
+  ]
+  ```
+
+  Only `stun:`, `turn:` and `turns:` addresses are accepted. Never put these credentials in a file that is committed.
+- Only WatchParty's own page can use the camera and microphone; every other permission request is refused.
+
 ## Helper programs (mpv, yt-dlp, Deno)
 
 Everyone sets up their own PC. When something is missing, a **Set up WatchParty** card in the sidebar lists what is needed with real sizes and versions, and **nothing is downloaded until you click *Download and install*** (*Not now* is remembered; the *Tools* button reopens it any time).

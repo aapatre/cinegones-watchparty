@@ -59,6 +59,23 @@ progress { width: 100%; height: 8px; margin-top: 4px; }
 .code { font-family: ui-monospace, monospace; letter-spacing: .15em; background: #0f1116; padding: 2px 8px; border-radius: 6px; }
 .muted { color: #9aa0ad; }
 .warn { color: #ffcf6b; background: #332a12; padding: 8px 10px; border-radius: 6px; word-break: break-word; }
+.small { font-size: 12px; margin: 8px 0 0; }
+#callCard .row { flex-wrap: wrap; }
+#callDevices { margin-top: 8px; }
+#callDevices label { margin-top: 6px; font-size: 12px; }
+#tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+#tiles:empty { display: none; }
+.tile { position: relative; aspect-ratio: 16 / 9; background: #0f1116; border-radius: 6px; overflow: hidden; outline: 2px solid transparent; }
+.tile video { display: block; width: 100%; height: 100%; object-fit: cover; background: #000; }
+.tile.local video { transform: scaleX(-1); } /* a mirror, like a real one */
+.tile.off video { visibility: hidden; }
+.tile .ph { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 26px; color: #9aa0ad; }
+.tile.off .ph { display: flex; }
+.tile .nm { position: absolute; left: 4px; bottom: 3px; max-width: 90%; padding: 1px 5px; font-size: 11px; border-radius: 4px; background: rgba(0, 0, 0, .65); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .badge { position: absolute; right: 4px; top: 3px; padding: 1px 5px; font-size: 11px; border-radius: 4px; background: #3a1818; color: #ff8b8b; }
+.tile.speaking { outline-color: #6fdc8c; }
+.tile[data-state="connecting"], .tile[data-state="new"] { opacity: .6; }
+.tile[data-state="failed"] .nm { background: #3a1818; }
 #members { list-style: none; margin: 0; padding: 0; }
 #members li { padding: 2px 0; }
 #chatCard { flex: 1; min-height: 160px; display: flex; flex-direction: column; }
