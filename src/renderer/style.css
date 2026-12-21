@@ -1,4 +1,4 @@
-:root { --side-w: 340px; } /* keep in sync with SIDEBAR_W in src/main/main.js */
+:root { --side-w: 340px; } /* set by renderer.js from the width the main process confirms (shared/layout.js) */
 
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; }
@@ -14,10 +14,22 @@ body {
   align-items: center; justify-content: center; background: #000;
 }
 #stage .card { width: min(360px, 90%); }
+/* Drag handle between the video and the sidebar (6px: keep in sync with HANDLE_W in shared/layout.js). */
+#resizer { flex: none; width: 6px; cursor: col-resize; background: #14161c; border-left: 1px solid #23262f; }
+#resizer:hover, #resizer.dragging { background: #2c3a66; }
 #side {
-  flex: none; width: var(--side-w); display: flex; flex-direction: column;
-  background: #14161c; border-left: 1px solid #23262f; padding: 12px; gap: 12px; overflow-y: auto;
+  flex: none; width: var(--side-w); display: flex; flex-direction: column; min-height: 0;
+  background: #14161c; padding: 12px; gap: 10px; overflow: hidden;
 }
+#side > * { flex: none; }
+/* Collapsed: only a thin rail with a button to bring the sidebar back (RAIL_W = 40 in shared/layout.js). */
+#rail { display: flex; justify-content: center; }
+#rail button { padding: 8px 6px; }
+body.collapsed #resizer { display: none; }
+body.collapsed #side { width: 40px; padding: 8px 4px; }
+body.collapsed #side > *:not(#rail) { display: none !important; }
+#toolsCard { max-height: 45%; overflow-y: auto; }
+#room { max-height: 42%; overflow-y: auto; }
 
 header { display: flex; align-items: center; gap: 10px; }
 h1 { font-size: 16px; margin: 0; }
@@ -60,12 +72,38 @@ progress { width: 100%; height: 8px; margin-top: 4px; }
 .muted { color: #9aa0ad; }
 .warn { color: #ffcf6b; background: #332a12; padding: 8px 10px; border-radius: 6px; word-break: break-word; }
 .small { font-size: 12px; margin: 8px 0 0; }
+.one-line { margin: 4px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clamp { margin: 4px 0 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+.roombar { display: flex; align-items: center; gap: 8px; }
+#room summary { cursor: pointer; margin-top: 6px; }
+#room details > :first-child { margin-top: 6px; }
+
+/* ---- video chat: faces on top, chat below; the layout buttons change how the faces are arranged ---- */
+#callCard { display: flex; flex-direction: column; min-height: 0; }
+#callCard:has(#tiles:not(:empty)) { flex: 1 1 70%; }
+.callhead { display: flex; align-items: center; justify-content: space-between; }
+.callhead h3 { margin: 4px 0; }
+#layoutBtns { display: flex; gap: 4px; }
+#layoutBtns button { margin-left: 0; padding: 2px 8px; }
+#layoutBtns button.active { background: #3b6cff; }
 #callCard .row { flex-wrap: wrap; }
 #callDevices { margin-top: 8px; }
 #callDevices label { margin-top: 6px; font-size: 12px; }
-#tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+#tiles { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-top: 6px; gap: 6px; }
 #tiles:empty { display: none; }
-.tile { position: relative; aspect-ratio: 16 / 9; background: #0f1116; border-radius: 6px; overflow: hidden; outline: 2px solid transparent; }
+/* Stack: one face above the other, sharing the height; never taller than 16:9 of the sidebar width. */
+#tiles.layout-stack { display: flex; flex-direction: column; }
+#tiles.layout-stack .tile { flex: 1 1 0; min-height: 100px; max-height: calc((var(--side-w) - 24px) * 9 / 16); }
+/* Speaker: whoever talks last is big on top, everyone else small underneath. */
+#tiles.layout-speaker { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: min-content; align-content: start; }
+#tiles.layout-speaker .tile { aspect-ratio: 16 / 9; }
+#tiles.layout-speaker .tile.main { grid-column: 1 / -1; order: -1; }
+#tiles.layout-speaker .tile:not(.main) .nm { font-size: 10px; }
+#tiles.layout-speaker .tile:not(.main) .ph { font-size: 18px; }
+/* Grid: two columns. */
+#tiles.layout-grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; align-content: start; }
+#tiles.layout-grid .tile { aspect-ratio: 16 / 9; }
+.tile { position: relative; background: #0f1116; border-radius: 6px; overflow: hidden; outline: 2px solid transparent; }
 .tile video { display: block; width: 100%; height: 100%; object-fit: cover; background: #000; }
 .tile.local video { transform: scaleX(-1); } /* a mirror, like a real one */
 .tile.off video { visibility: hidden; }
@@ -76,9 +114,8 @@ progress { width: 100%; height: 8px; margin-top: 4px; }
 .tile.speaking { outline-color: #6fdc8c; }
 .tile[data-state="connecting"], .tile[data-state="new"] { opacity: .6; }
 .tile[data-state="failed"] .nm { background: #3a1818; }
-#members { list-style: none; margin: 0; padding: 0; }
-#members li { padding: 2px 0; }
-#chatCard { flex: 1; min-height: 160px; display: flex; flex-direction: column; }
+#chatCard { flex: 1 1 30%; min-height: 120px; display: flex; flex-direction: column; }
+#chatCard h3 { margin: 4px 0 6px; }
 #messages { flex: 1; min-height: 0; overflow-y: auto; background: #0f1116; border-radius: 6px; padding: 8px; word-break: break-word; }
 #messages .sys { color: #9aa0ad; font-style: italic; }
 #messages b { color: #8fb0ff; }

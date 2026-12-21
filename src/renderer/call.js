@@ -27,6 +27,39 @@
       opts.setPresence({ in: true, mic: !!local.audio && local.micOn, cam: !!local.video });
     }
 
+    // ---------- layouts ----------
+    // Stack (one face above the other), Speaker (whoever talks last is big) or Grid (two columns).
+    // The choice is personal and remembered on this PC.
+    const LAYOUT_KEY = 'wp.callLayout';
+    let layout = U.validLayout(localStorage.getItem(LAYOUT_KEY));
+    let mainId = null; // speaker layout: the tile with the big picture
+    const allTiles = new Map(); // person id -> tile (remote ones and our own)
+
+    function refreshMain() {
+      const remote = [...allTiles.values()].filter((t) => !t.local);
+      const pool = remote.length ? remote : [...allTiles.values()]; // alone: you are the big picture
+      mainId = U.pickMain(pool.map((t) => ({ id: t.id, lastSpoke: t.lastSpoke })), mainId);
+      for (const t of allTiles.values()) t.el.classList.toggle('main', t.id === mainId);
+    }
+
+    function setLayout(name) {
+      layout = U.validLayout(name);
+      localStorage.setItem(LAYOUT_KEY, layout);
+      $('tiles').className = 'layout-' + layout;
+      for (const b of $('layoutBtns').querySelectorAll('button')) b.classList.toggle('active', b.dataset.layout === layout);
+      refreshMain();
+    }
+
+    const hostOf = (id) => {
+      const m = opts.members().find((x) => x.id === id);
+      return !!(m && m.host);
+    };
+    // "Ann (host, you)": name plus who is the host / who is you.
+    const labelFor = (name, host, isLocal) => {
+      const tags = [host ? 'host' : '', isLocal ? 'you' : ''].filter(Boolean).join(', ');
+      return tags ? `${name} (${tags})` : name;
+    };
+
     // ---------- tiles ----------
     function makeTile(id, name, isLocal) {
       const el = document.createElement('div');
@@ -41,13 +74,22 @@
       ph.textContent = (name || '?').trim().charAt(0).toUpperCase() || '?';
       const nm = document.createElement('span');
       nm.className = 'nm';
-      nm.textContent = isLocal ? `${name} (you)` : name;
+      nm.textContent = labelFor(name, hostOf(id), isLocal);
       const badge = document.createElement('span');
       badge.className = 'badge hidden';
       badge.textContent = 'muted';
       el.append(video, ph, nm, badge);
       $('tiles').appendChild(el);
-      return { el, video, ph, nm, badge };
+      const tile = { id, local: isLocal, lastSpoke: 0, el, video, ph, nm, badge };
+      allTiles.set(id, tile);
+      refreshMain();
+      return tile;
+    }
+
+    function removeTile(tile) {
+      allTiles.delete(tile.id);
+      tile.el.remove();
+      refreshMain();
     }
 
     function setTileState(tile, { mic, cam }) {
@@ -64,11 +106,19 @@
       an.fftSize = 512;
       src.connect(an);
       const buf = new Uint8Array(an.fftSize);
+      let loud = 0;
       const timer = setInterval(() => {
         an.getByteTimeDomainData(buf);
         let sum = 0;
         for (const v of buf) sum += ((v - 128) / 128) ** 2;
-        tile.el.classList.toggle('speaking', Math.sqrt(sum / buf.length) > 0.04);
+        const speaking = Math.sqrt(sum / buf.length) > 0.04;
+        tile.el.classList.toggle('speaking', speaking);
+        // Speaker view only follows real speech: two loud readings in a row, so a cough or a click doesn't steal the big picture.
+        loud = speaking ? loud + 1 : 0;
+        if (loud >= 2) {
+          tile.lastSpoke = Date.now();
+          if (mainId !== tile.id) refreshMain();
+        }
       }, 150);
       const stop = () => {
         clearInterval(timer);
@@ -158,7 +208,7 @@
       clearTimeout(p.flushTimer);
       p.pc.onnegotiationneeded = p.pc.onicecandidate = p.pc.ontrack = p.pc.onconnectionstatechange = null;
       p.pc.close();
-      p.tile.el.remove();
+      removeTile(p.tile);
       applyBitrate();
     }
 
@@ -245,7 +295,7 @@
       const want = new Set(inCall.map((m) => m.id));
       for (const m of inCall) {
         const p = peers.get(m.id) || createPeer(m.id);
-        p.tile.nm.textContent = m.name || 'Guest';
+        p.tile.nm.textContent = labelFor(m.name || 'Guest', m.host, false);
         p.tile.ph.textContent = (m.name || '?').trim().charAt(0).toUpperCase() || '?';
         setTileState(p.tile, m.call);
       }
@@ -323,6 +373,9 @@
       $('callJoin').classList.toggle('hidden', local.joined);
       for (const id of ['callMic', 'callCam', 'callLeave']) $(id).classList.toggle('hidden', !local.joined);
       $('callDevices').classList.toggle('hidden', !local.joined);
+      // Once you're in, the faces are the message: drop the explanations to give them the room.
+      $('callHint').classList.toggle('hidden', local.joined);
+      $('callCount').classList.toggle('hidden', local.joined);
       $('callMic').textContent = local.micOn ? 'Mute' : 'Unmute';
       $('callMic').disabled = !local.audio;
       $('callCam').textContent = local.video ? 'Camera off' : 'Camera on';
@@ -357,7 +410,7 @@
       levelStoppers = [];
       for (const t of [local.audio, local.video]) if (t) t.stop();
       local.audio = local.video = null;
-      if (local.tile) local.tile.el.remove();
+      if (local.tile) removeTile(local.tile);
       local.tile = null;
       opts.setPresence(null);
       buttons();
@@ -414,6 +467,8 @@
       }
     }
 
+    for (const b of $('layoutBtns').querySelectorAll('button')) b.onclick = () => setLayout(b.dataset.layout);
+    setLayout(layout);
     $('callJoin').onclick = join;
     $('callLeave').onclick = leave;
     $('callMic').onclick = toggleMic;

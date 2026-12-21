@@ -25,11 +25,17 @@
       <p id="stageHint" class="muted hidden">Pick a file or paste a URL in the sidebar to start. Move the mouse over the video for playback controls.</p>
     </div>
 
+    <div id="resizer" title="Drag to resize the sidebar. Double-click to reset."></div>
+
     <aside id="side">
+      <div id="rail" class="hidden">
+        <button id="railShow" class="secondary" title="Show the sidebar (Ctrl+B)">&#9664;</button>
+      </div>
       <header>
         <h1>WatchParty</h1>
         <span id="status" class="chip">Not connected</span>
         <button id="toolsBtn" class="secondary small" title="Install or update mpv, yt-dlp and Deno">Tools</button>
+        <button id="sideHide" class="secondary small" title="Hide the sidebar (Ctrl+B)">&#9654;</button>
       </header>
 
       <section id="toolsCard" class="card hidden">
@@ -46,44 +52,54 @@
       </section>
 
       <section id="room" class="hidden">
-        <h2>Room <span id="roomCode" class="code"></span> <span id="role" class="chip"></span></h2>
-        <div id="mediaControls">
-          <div class="row">
-            <button id="openFile">Open file…</button>
-          </div>
-          <div class="row">
-            <input id="url" placeholder="Video / YouTube URL" />
-            <button id="openUrl">Play</button>
-          </div>
+        <div class="roombar">
+          <span id="roomCode" class="code"></span>
+          <span id="role" class="chip"></span>
+          <button id="syncNow" class="hidden small" title="Jump to exactly where the host is">Sync now</button>
         </div>
-        <label class="muted" title="Only for YouTube and other web links. Your own setting: it does not affect anyone else.">Video quality (web links)
-          <select id="quality">
-            <option value="0">Best available</option>
-            <option value="2160">2160p (4K)</option>
-            <option value="1440">1440p</option>
-            <option value="1080" selected>1080p (default)</option>
-            <option value="720">720p</option>
-            <option value="480">480p</option>
-            <option value="360">360p</option>
-          </select>
-        </label>
-        <p id="qualityNow" class="muted hidden"></p>
-        <p id="mediaInfo" class="muted">No media loaded.</p>
+        <p id="members" class="muted one-line" title="Everyone in the room"></p>
+        <p id="mediaInfo" class="muted clamp">No media loaded.</p>
         <p id="warning" class="warn hidden"></p>
-        <label id="controlToggle" class="muted hidden"><input type="checkbox" id="guestControl" checked /> Let everyone control playback</label>
-        <p id="controlInfo" class="muted hidden"></p>
-        <div class="row">
-          <button id="syncNow" class="hidden" title="Jump to exactly where the host is">Sync now</button>
-        </div>
-        <h3>People</h3>
-        <ul id="members"></ul>
+        <details id="roomMore">
+          <summary class="muted">Video and settings</summary>
+          <div id="mediaControls">
+            <div class="row">
+              <button id="openFile">Open file…</button>
+            </div>
+            <div class="row">
+              <input id="url" placeholder="Video / YouTube URL" />
+              <button id="openUrl">Play</button>
+            </div>
+          </div>
+          <label class="muted" title="Only for YouTube and other web links. Your own setting: it does not affect anyone else.">Video quality (web links)
+            <select id="quality">
+              <option value="0">Best available</option>
+              <option value="2160">2160p (4K)</option>
+              <option value="1440">1440p</option>
+              <option value="1080" selected>1080p (default)</option>
+              <option value="720">720p</option>
+              <option value="480">480p</option>
+              <option value="360">360p</option>
+            </select>
+          </label>
+          <p id="qualityNow" class="muted hidden"></p>
+          <label id="controlToggle" class="muted hidden"><input type="checkbox" id="guestControl" checked /> Let everyone control playback</label>
+          <p id="controlInfo" class="muted hidden"></p>
+        </details>
       </section>
 
       <section id="callCard" class="hidden">
-        <h3>Video chat</h3>
+        <div class="callhead">
+          <h3>Video chat</h3>
+          <div id="layoutBtns" role="group" aria-label="Video chat layout">
+            <button class="secondary small" data-layout="stack" title="One face above the other">Stack</button>
+            <button class="secondary small" data-layout="speaker" title="Whoever talks gets the big picture">Speaker</button>
+            <button class="secondary small" data-layout="grid" title="Two columns">Grid</button>
+          </div>
+        </div>
         <p id="callCount" class="muted">Nobody is in the video chat yet.</p>
-        <div id="tiles"></div>
-        <div class="row">
+        <div id="tiles" class="layout-stack"></div>
+        <div class="row callbar">
           <button id="callJoin">Join video chat</button>
           <button id="callMic" class="secondary hidden">Mute</button>
           <button id="callCam" class="secondary hidden">Camera off</button>
@@ -94,7 +110,7 @@
           <label class="muted">Microphone <select id="callMicSel"></select></label>
           <label class="muted">Camera <select id="callCamSel"></select></label>
         </details>
-        <p class="muted small">Your camera and microphone start only when you click Join, and go straight to your friends in this room. Use headphones, or friends hear the movie twice.</p>
+        <p class="muted small" id="callHint">Camera and mic start only when you join. Use headphones.</p>
       </section>
 
       <section id="chatCard" class="hidden">
@@ -111,6 +127,7 @@
   <script src="../../node_modules/@supabase/supabase-js/dist/umd/supabase.js"></script>
   <script src="../shared/sync.js"></script>
   <script src="../shared/callutil.js"></script>
+  <script src="../shared/layout.js"></script>
   <script src="call.js"></script>
   <script src="renderer.js"></script>
 </body>

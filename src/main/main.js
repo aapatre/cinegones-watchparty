@@ -11,8 +11,12 @@ const { attachWindow, isSupported } = require('./videohost');
 // Layout: [ video area | sidebar ]. The sidebar is the web UI. On Windows, mpv's own window is
 // glued over the video area (owned by the app window, moved/resized with it - see videohost.js),
 // so mpv keeps its on-screen controls, keyboard shortcuts and native fullscreen. Chromium never
-// paints under mpv, so there is no flicker. Keep SIDEBAR_W in sync with --side-w in style.css.
-const SIDEBAR_W = 340;
+// paints under mpv, so there is no flicker. The sidebar can be resized or collapsed; the page tells
+// us (layout:set) and the sizing rules live in shared/layout.js so both sides always agree.
+const Layout = require('../shared/layout');
+let sidebarW = Layout.DEFAULT_SIDE;
+let sidebarCollapsed = false;
+let lastSentLayout = '';
 
 let win = null; // UI window
 let mpv = null;
@@ -54,10 +58,29 @@ function videoRect() {
   return screen.dipToScreenRect(win, {
     x: cb.x,
     y: cb.y,
-    width: Math.max(cb.width - SIDEBAR_W, 1),
+    width: Math.max(cb.width - Layout.sideTotal(sidebarW, sidebarCollapsed, cb.width), 1),
     height: cb.height,
   });
 }
+
+// Tell the page the width it really gets (a smaller window can force the sidebar narrower).
+function notifyLayout() {
+  if (!win || win.isDestroyed()) return;
+  const width = Layout.clampSidebar(sidebarW, win.getContentBounds().width);
+  const key = `${width}|${sidebarCollapsed}`;
+  if (key === lastSentLayout) return;
+  lastSentLayout = key;
+  win.webContents.send('layout', { width, collapsed: sidebarCollapsed });
+}
+
+ipcMain.on('layout:set', (_e, s) => {
+  if (!s || typeof s !== 'object') return;
+  if (Number.isFinite(s.width)) sidebarW = Layout.clampSidebar(s.width, win ? win.getContentBounds().width : undefined);
+  sidebarCollapsed = s.collapsed === true;
+  lastSentLayout = ''; // the page asked, so always answer with the final numbers
+  layoutVideo();
+  notifyLayout();
+});
 
 function layoutVideo() {
   if (!mpvWin || mpvFullscreen || !win || win.isDestroyed()) return;
@@ -166,6 +189,9 @@ function createWindow() {
   win.once('ready-to-show', () => win.show());
   for (const ev of ['move', 'resize', 'maximize', 'unmaximize', 'restore', 'show', 'enter-full-screen', 'leave-full-screen']) {
     win.on(ev, layoutVideo);
+  }
+  for (const ev of ['resize', 'maximize', 'unmaximize', 'restore', 'enter-full-screen', 'leave-full-screen']) {
+    win.on(ev, notifyLayout);
   }
   win.on('closed', () => {
     win = null;

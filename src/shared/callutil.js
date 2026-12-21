@@ -42,5 +42,19 @@
     return out;
   }
 
-  return { MAX_PEOPLE, DEFAULT_ICE, isCaller, videoBitrate, validIceServers };
+  // Speaker view: which tile gets the big picture. Whoever spoke most recently; if nobody has spoken
+  // yet, the current one stays, else the first. candidates: [{ id, lastSpoke }] (ms timestamps, 0 = never).
+  function pickMain(candidates, currentId) {
+    if (!Array.isArray(candidates) || !candidates.length) return null;
+    let best = null;
+    for (const c of candidates) if (c.lastSpoke > 0 && (!best || c.lastSpoke > best.lastSpoke)) best = c;
+    if (best) return best.id;
+    return candidates.some((c) => c.id === currentId) ? currentId : candidates[0].id;
+  }
+
+  const LAYOUTS = ['stack', 'speaker', 'grid'];
+  const DEFAULT_LAYOUT = 'stack';
+  const validLayout = (name) => (LAYOUTS.includes(name) ? name : DEFAULT_LAYOUT);
+
+  return { MAX_PEOPLE, DEFAULT_ICE, isCaller, videoBitrate, validIceServers, pickMain, LAYOUTS, DEFAULT_LAYOUT, validLayout };
 });

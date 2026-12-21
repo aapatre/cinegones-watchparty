@@ -54,6 +54,7 @@
   // Web links (YouTube etc.) take 10-15 s to resolve while mpv's window stays empty.
   function showMedia(label, loading) {
     st.mediaLabel = label;
+    if (st.isHost) $('roomMore').open = false; // the host picked something: give the space back to the faces
     $('mediaInfo').textContent = loading
       ? `Loading ${label} (web links can take 10-15 seconds)...`
       : `Ready: ${label}. Use the controls on the video to play.`;
@@ -68,17 +69,89 @@
     return bytes >= 1e9 ? (bytes / 1e9).toFixed(2) + ' GB' : (bytes / 1e6).toFixed(0) + ' MB';
   }
   function renderMembers() {
-    const ul = $('members');
-    ul.textContent = '';
+    const line = $('members');
+    line.textContent = '';
     if (!st.channel) return;
     const all = Object.values(st.channel.presenceState()).flat();
-    for (const m of all) {
-      const li = document.createElement('li');
-      li.textContent = (m.name || 'Guest') + (m.host ? ' (host)' : '') + (m.id === st.clientId ? ' (you)' : '') + (m.call && m.call.in ? ' - in video chat' : '');
-      ul.appendChild(li);
-    }
+    // One compact line: the faces in the video chat already show names, this covers everyone else too.
+    line.textContent = all.map((m) => (m.name || 'Guest') + (m.host ? ' (host)' : '') + (m.id === st.clientId ? ' (you)' : '')).join(', ');
     if (st.call) st.call.onPresence(all); // who is in the video chat follows the same list
   }
+
+  // ---------- sidebar: resize, collapse ----------
+  // The page draws the sidebar, the main process places mpv's window; both use shared/layout.js.
+  // The main process has the final say on the width (a small window forces it narrower).
+  const Layout = window.WatchPartyLayout;
+  const SIDE_W_KEY = 'wp.sidebarW';
+  const SIDE_HIDDEN_KEY = 'wp.sidebarHidden';
+  const savedW = localStorage.getItem(SIDE_W_KEY); // null on a first run: Number(null) would be 0 and clamp to the minimum
+  const sidebar = {
+    width: Layout.clampSidebar(savedW === null ? Layout.DEFAULT_SIDE : Number(savedW), window.innerWidth),
+    collapsed: localStorage.getItem(SIDE_HIDDEN_KEY) === '1',
+    dragging: false,
+  };
+  function applySidebar() {
+    document.documentElement.style.setProperty('--side-w', sidebar.width + 'px');
+    document.body.classList.toggle('collapsed', sidebar.collapsed);
+    $('rail').classList.toggle('hidden', !sidebar.collapsed);
+  }
+  function pushSidebar(save) {
+    window.api.layoutSet({ width: sidebar.width, collapsed: sidebar.collapsed });
+    if (save) {
+      localStorage.setItem(SIDE_W_KEY, String(sidebar.width));
+      localStorage.setItem(SIDE_HIDDEN_KEY, sidebar.collapsed ? '1' : '0');
+    }
+  }
+  function setCollapsed(on) {
+    sidebar.collapsed = on;
+    applySidebar();
+    pushSidebar(true);
+  }
+  window.api.onLayout((l) => {
+    if (sidebar.dragging || !l) return; // our own drag is the newest word
+    sidebar.width = l.width;
+    sidebar.collapsed = l.collapsed;
+    applySidebar();
+  });
+  $('sideHide').onclick = () => setCollapsed(true);
+  $('railShow').onclick = () => setCollapsed(false);
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') {
+      e.preventDefault();
+      setCollapsed(!sidebar.collapsed);
+    }
+  });
+  $('resizer').addEventListener('pointerdown', (e) => {
+    if (sidebar.collapsed) return;
+    e.preventDefault();
+    sidebar.dragging = true;
+    $('resizer').classList.add('dragging');
+    $('resizer').setPointerCapture(e.pointerId);
+  });
+  $('resizer').addEventListener('pointermove', (e) => {
+    if (!sidebar.dragging) return;
+    // distance from the window's right edge to the pointer = new sidebar width
+    sidebar.width = Layout.clampSidebar(window.innerWidth - e.clientX - Layout.HANDLE_W / 2, window.innerWidth);
+    applySidebar();
+    pushSidebar(false);
+  });
+  const endDrag = () => {
+    if (!sidebar.dragging) return;
+    sidebar.dragging = false;
+    $('resizer').classList.remove('dragging');
+    pushSidebar(true);
+  };
+  $('resizer').addEventListener('pointerup', endDrag);
+  $('resizer').addEventListener('pointercancel', endDrag);
+  $('resizer').addEventListener('dblclick', () => {
+    sidebar.width = Layout.DEFAULT_SIDE;
+    applySidebar();
+    pushSidebar(true);
+  });
+  applySidebar();
+  pushSidebar(false);
+  // Long status texts are cut after a few lines; the full text stays available as a tooltip.
+  new MutationObserver(() => { $('mediaInfo').title = $('mediaInfo').textContent; }).observe($('mediaInfo'), { childList: true, characterData: true, subtree: true });
 
   // ---------- messaging ----------
   function broadcast(event, payload) {
@@ -589,6 +662,7 @@
     $('room').classList.remove('hidden');
     $('chatCard').classList.remove('hidden');
     $('callCard').classList.remove('hidden');
+    $('roomMore').open = host; // a new host needs the file/URL box; guests get the space for the faces
     $('roomCode').textContent = code;
     $('role').textContent = host ? 'host' : 'guest';
     $('url').disabled = !host;

@@ -41,6 +41,21 @@ Click **Join video chat** in the sidebar. Your camera and microphone start **onl
   Only `stun:`, `turn:` and `turns:` addresses are accepted. Never put these credentials in a file that is committed.
 - Only WatchParty's own page can use the camera and microphone; every other permission request is refused.
 
+### Layouts and the sidebar
+
+- **Stack / Speaker / Grid** buttons sit next to *Video chat* in the sidebar. *Stack* puts faces one above the other (the default, like a Zoom call), *Speaker* shows whoever talks last as the big picture with the others small underneath, *Grid* uses two columns. Your pick is saved on your PC and never changes what friends see.
+- **Resize the sidebar** by dragging its left edge (double-click the edge to reset). The movie area follows. The width is limited so the video always keeps room.
+- **Hide the sidebar** with the arrow button or **Ctrl+B**; a thin strip stays so you can bring it back, and the movie gets the whole window.
+- Tiles show names, with *(host)* and *(you)*. The room code, your role and *Sync now* share one row, and file/URL/quality settings fold away once the host has picked a video.
+
+## Possible future plans
+
+- **Host streams a local file** straight to everyone (peer to peer, so no Supabase bandwidth), with a "download first" option for slow connections.
+- **Faces over the movie:** a floating overlay (separate always-on-top window above mpv) and a pop-out video chat window.
+- **Multi-monitor support:** video on one screen, chat and faces on another.
+- **Windows installer** for friends, with the Supabase URL and publishable key built in.
+- **Relay server (TURN)** shipped by default for friends behind strict networks.
+
 ## Helper programs (mpv, yt-dlp, Deno)
 
 Everyone sets up their own PC. When something is missing, a **Set up WatchParty** card in the sidebar lists what is needed with real sizes and versions, and **nothing is downloaded until you click *Download and install*** (*Not now* is remembered; the *Tools* button reopens it any time).
