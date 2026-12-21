@@ -7,6 +7,7 @@ const { MpvController, isValidQuality, DEFAULT_QUALITY } = require('./mpv');
 const tools = require('./tools');
 const callUtil = require('../shared/callutil');
 const { attachWindow, isSupported } = require('./videohost');
+const { StreamServer } = require('./streamserver');
 
 // Layout: [ video area | sidebar ]. The sidebar is the web UI. On Windows, mpv's own window is
 // glued over the video area (owned by the app window, moved/resized with it - see videohost.js),
@@ -116,6 +117,7 @@ function getMpv() {
   // update comes), so a trailing timer always delivers the newest one.
   const TIME_POS_MS = 250;
   let lastTimePosSent = 0;
+  let lastCacheSent = 0;
   let pendingTimePos;
   let timePosTimer = null;
   const flushTimePos = () => {
@@ -133,6 +135,11 @@ function getMpv() {
       mpvFullscreen = data === true;
       if (!mpvFullscreen) layoutVideo();
       return;
+    }
+    if (name === 'demuxer-cache-duration') {
+      // seconds buffered ahead: changes constantly, the page only needs it about once a second
+      if (Date.now() - lastCacheSent < 1000) return;
+      lastCacheSent = Date.now();
     }
     if (name === 'time-pos') {
       pendingTimePos = data;
@@ -237,8 +244,101 @@ ipcMain.handle('dialog:openFile', async () => {
   });
   if (res.canceled || !res.filePaths[0]) return null;
   const p = res.filePaths[0];
-  return { path: p, name: path.basename(p), size: fs.statSync(p).size };
+  const size = fs.statSync(p).size;
+  setSharedFile(p, size); // the only file friends can ever stream from this PC
+  return { path: p, name: path.basename(p), size };
 });
+
+// ---------- streaming a file to friends who don't have it ----------
+// Host: the page may only read the one file the host picked in the dialog above (and only while
+// it lets friends stream). Guest: a local server feeds mpv; the bytes come from the host over
+// WebRTC, handled by the page (renderer/stream.js), which we reach through these messages.
+let shared = null; // { path, size, handle }
+
+function setSharedFile(p, size) {
+  const old = shared;
+  shared = { path: p, size, handle: null };
+  if (old && old.handle) old.handle.close().catch(() => {});
+}
+
+ipcMain.handle('stream:read', async (_e, start, length) => {
+  if (!shared || !Number.isSafeInteger(start) || !Number.isSafeInteger(length)) return null;
+  if (start < 0 || length <= 0 || length > 1024 * 1024 || start + length > shared.size) return null;
+  const s = shared;
+  try {
+    if (!s.handle) s.handle = await fs.promises.open(s.path, 'r');
+    const buf = Buffer.allocUnsafe(length);
+    let got = 0;
+    while (got < length) {
+      const { bytesRead } = await s.handle.read(buf, got, length - got, start + got);
+      if (!bytesRead) return null; // the file got shorter
+      got += bytesRead;
+    }
+    return buf;
+  } catch {
+    return null;
+  }
+});
+
+ipcMain.on('stream:unshare', () => {
+  if (shared && shared.handle) shared.handle.close().catch(() => {});
+  shared = null;
+});
+
+const streamReqs = new Map(); // request id -> { onData, onDone, onError }
+let nextStreamReq = 1;
+const streamServer = new StreamServer({
+  fetchRange: ({ start, end, onData, onDone, onError }) => {
+    const id = nextStreamReq++;
+    streamReqs.set(id, { onData, onDone, onError });
+    setImmediate(() => {
+      if (streamReqs.has(id) && win && !win.isDestroyed()) win.webContents.send('stream:get', { id, start, end });
+    });
+    return () => {
+      if (!streamReqs.delete(id)) return;
+      if (win && !win.isDestroyed()) win.webContents.send('stream:cancel', id);
+    };
+  },
+});
+
+ipcMain.on('stream:chunk', (_e, id, data) => {
+  const r = streamReqs.get(id);
+  if (r && data) r.onData(Buffer.from(data.buffer, data.byteOffset, data.byteLength));
+});
+ipcMain.on('stream:done', (_e, id) => {
+  const r = streamReqs.get(id);
+  if (r) { streamReqs.delete(id); r.onDone(); }
+});
+ipcMain.on('stream:fail', (_e, id, message) => {
+  const r = streamReqs.get(id);
+  if (r) { streamReqs.delete(id); r.onError(new Error(String(message || 'stream failed'))); }
+});
+
+function endStream() {
+  streamServer.stop();
+  for (const [id, r] of streamReqs) { streamReqs.delete(id); r.onError(new Error('stream stopped')); }
+}
+
+ipcMain.handle('stream:play', async (_e, info) => {
+  const size = info && info.size;
+  if (!Number.isSafeInteger(size) || size <= 0) return { ok: false, error: 'The host did not say how big the file is.' };
+  try {
+    const url = await streamServer.open({ size, name: info.name });
+    await getMpv().loadStream(url);
+    await attachVideo();
+    return { ok: true, url };
+  } catch (err) {
+    if (mpv && err.code === 'ENOENT') {
+      mpv.kill();
+      mpv = null;
+      mpvWin = null;
+    }
+    const missing = err.code === 'ENOENT';
+    return { ok: false, needTools: missing, error: missing ? 'mpv was not found. Click Tools in the sidebar to install it.' : err.message };
+  }
+});
+
+ipcMain.handle('stream:stop', () => { endStream(); return true; });
 
 ipcMain.handle('mpv:load', async (_e, target) => {
   const bad = validateTarget(target);
@@ -247,6 +347,7 @@ ipcMain.handle('mpv:load', async (_e, target) => {
     return { ok: false, needTools: true, error: 'Web links need yt-dlp (and Deno for YouTube). Click Tools in the sidebar to install them.' };
   }
   try {
+    endStream(); // loading something else ends a stream from the host
     await getMpv().load(target);
     await attachVideo();
     return { ok: true };

@@ -59,6 +59,10 @@
         </div>
         <p id="members" class="muted one-line" title="Everyone in the room"></p>
         <p id="mediaInfo" class="muted clamp">No media loaded.</p>
+        <div id="streamRow" class="row hidden">
+          <button id="watchStream" title="The video comes straight from the host's PC, in its original quality. It never goes through Supabase.">Watch the host's stream</button>
+        </div>
+        <p id="streamInfo" class="muted small hidden"></p>
         <p id="warning" class="warn hidden"></p>
         <details id="roomMore">
           <summary class="muted">Video and settings</summary>
@@ -66,6 +70,8 @@
             <div class="row">
               <button id="openFile">Open file…</button>
             </div>
+            <label class="muted" title="Friends who don't have the file can watch it straight from your PC, in the file's original quality. It uses your upload speed, one copy per friend who streams."><input type="checkbox" id="streamHost" checked /> Let friends stream this file from me</label>
+            <p id="streamHostInfo" class="muted small hidden"></p>
             <div class="row">
               <input id="url" placeholder="Video / YouTube URL" />
               <button id="openUrl">Play</button>
@@ -128,7 +134,9 @@
   <script src="../shared/sync.js"></script>
   <script src="../shared/callutil.js"></script>
   <script src="../shared/layout.js"></script>
+  <script src="../shared/streamproto.js"></script>
   <script src="call.js"></script>
+  <script src="stream.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

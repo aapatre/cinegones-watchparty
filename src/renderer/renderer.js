@@ -303,10 +303,110 @@
         }
       }
     } else {
-      $('mediaInfo').textContent = `Host is playing "${m.name}" (${fmtSize(m.size)}). Open your own copy of the same file.`;
+      $('mediaInfo').textContent = m.stream && !st.localFile
+        ? `Host is playing "${m.name}" (${fmtSize(m.size)}). Open your own copy of the same file, or watch the host's stream.`
+        : `Host is playing "${m.name}" (${fmtSize(m.size)}). Open your own copy of the same file.`;
       checkFileMatch();
+      // The host picked something else while we were streaming: follow along if it can be streamed too.
+      const wasStreaming = !!st.streamingKey && st.streamingKey !== mediaKey(m);
+      if (wasStreaming) await stopStream(false);
+      updateStreamOffer();
+      if (wasStreaming && m.stream && !st.localFile) startStream(m);
     }
   }
+
+  // ---------- streaming a file from the host ----------
+  // Host: friends who don't have the file can stream it from this PC (peer to peer, original quality).
+  // Guest: a button appears when the host's file can be streamed and you haven't opened your own copy.
+  const mediaKey = (m) => m.name + '|' + m.size;
+  const speed = (bps) => (bps >= 1e6 ? (bps / 1e6).toFixed(1) + ' MB/s' : Math.round(bps / 1e3) + ' KB/s');
+
+  function applyShare() {
+    if (!st.isHost || !st.stream) return;
+    const m = st.hostMedia;
+    const on = !!m && m.kind === 'file' && $('streamHost').checked;
+    if (m && m.kind === 'file') m.stream = on;
+    st.stream.setShare(on ? { name: m.name, size: m.size } : null);
+  }
+
+  function updateStreamOffer() {
+    const m = st.remoteMedia;
+    const offer = !st.isHost && !!m && m.kind === 'file' && !!m.stream && !st.localFile && !st.streamStarting;
+    $('streamRow').classList.toggle('hidden', !offer);
+    if (offer) $('watchStream').textContent = `Watch the host's stream (${fmtSize(m.size)})`;
+    $('watchStream').disabled = false;
+  }
+
+  async function startStream(m) {
+    const host = Object.values(st.channel.presenceState()).flat().find((p) => p.host);
+    if (!host) return showWarning('The host is not in the room right now.');
+    st.streamStarting = true;
+    st.lostShown = false;
+    showWarning('');
+    $('streamRow').classList.add('hidden');
+    $('streamInfo').textContent = 'Connecting to the host…';
+    $('streamInfo').classList.remove('hidden');
+    const ok = await st.stream.startWatching(host.id, { name: m.name, size: m.size });
+    if (!ok) {
+      st.streamStarting = false;
+      $('streamInfo').classList.add('hidden');
+      if (!st.lostShown) showWarning('Could not connect to the host. Their network may block direct connections (a relay server would fix that), or they turned streaming off.');
+      return updateStreamOffer();
+    }
+    st.playbackStarted = false; // loading resets the player; don't read that as a user action
+    const res = await window.api.streamPlay({ name: m.name, size: m.size });
+    st.streamStarting = false;
+    if (!res.ok) {
+      st.stream.stopWatching();
+      $('streamInfo').classList.add('hidden');
+      if (res.needTools) openTools();
+      showWarning(res.error);
+      return updateStreamOffer();
+    }
+    window.WatchPartyStream.lastUrl = res.url; // for tests
+    st.localFile = { name: m.name, size: m.size };
+    st.streamingKey = mediaKey(m);
+    showMedia(m.name, false);
+    checkFileMatch();
+    updateStreamOffer();
+    addMessage('', `Streaming "${m.name}" from the host.`, true);
+  }
+
+  // Stop streaming (we're loading something else, or the host moved on).
+  async function stopStream(clearInfo = true) {
+    if (!st.streamingKey && !st.stream.isWatching()) return;
+    st.streamingKey = null;
+    st.localFile = null;
+    st.stream.stopWatching();
+    await window.api.streamStop();
+    if (clearInfo) $('streamInfo').classList.add('hidden');
+  }
+
+  function showStreamStats(s) {
+    if (!st.streamingKey) return;
+    const el = $('streamInfo');
+    el.classList.remove('hidden');
+    if (s.reconnecting || !s.connected) return void (el.textContent = 'Connection to the host dropped. Reconnecting…');
+    const cache = typeof st.local.cache === 'number' ? ` · ${Math.round(st.local.cache)} s buffered ahead` : '';
+    el.textContent = `Streaming from the host: ${speed(s.rate)}${cache}`;
+  }
+
+  function showHostStats(list) {
+    const el = $('streamHostInfo');
+    el.classList.toggle('hidden', !list.length);
+    el.textContent = list.length ? 'Streaming to ' + list.map((v) => `${v.name} (${speed(v.rate)})`).join(', ') : '';
+  }
+
+  $('watchStream').addEventListener('click', () => {
+    if (st.remoteMedia && st.remoteMedia.stream) startStream(st.remoteMedia);
+  });
+  $('streamHost').addEventListener('change', () => {
+    applyShare();
+    if (st.isHost && st.hostMedia && st.hostMedia.kind === 'file') {
+      announceMedia();
+      addMessage('', $('streamHost').checked ? 'Friends can now stream this file from you.' : 'Streaming from you is off.', true);
+    }
+  });
 
   function checkFileMatch() {
     const m = st.remoteMedia;
@@ -317,7 +417,7 @@
   }
 
   // ---------- mpv events ----------
-  const PROP_MAP = { 'time-pos': 'pos', pause: 'pause', speed: 'speed', duration: 'duration', path: 'path', 'video-params/h': 'videoHeight' };
+  const PROP_MAP = { 'time-pos': 'pos', pause: 'pause', speed: 'speed', duration: 'duration', path: 'path', 'video-params/h': 'videoHeight', 'demuxer-cache-duration': 'cache' };
 
   window.api.onMpv((ev) => {
     if (ev.kind === 'prop') {
@@ -339,6 +439,7 @@
     } else if (ev.kind === 'exit') {
       st.local = { pos: null, pause: true, speed: 1, duration: null, path: null };
       $('mediaInfo').textContent = 'Player closed.';
+      stopStream().then(updateStreamOffer); // a closed player ends the stream; the button comes back
     } else if (ev.kind === 'error') {
       showWarning(ev.message);
     }
@@ -356,7 +457,7 @@
   $('quality').addEventListener('change', async () => {
     const height = Number($('quality').value);
     localStorage.setItem(QUALITY_KEY, String(height));
-    const webLink = /^https?:\/\//i.test(st.local.path || '');
+    const webLink = !st.streamingKey && /^https?:\/\//i.test(st.local.path || '');
     if (webLink) {
       // The reload pauses and restarts the player; that must not look like the user's own actions.
       st.playbackStarted = false;
@@ -559,20 +660,30 @@
   async function loadMedia(target, hostMedia, localFile) {
     showWarning('');
     st.playbackStarted = false; // loading resets the player; don't read that as a user action
+    const wasStreaming = !!st.streamingKey;
     const res = await window.api.mpvLoad(target);
     if (!res.ok) {
       if (res.needTools) openTools();
       return showWarning(res.error);
     }
+    if (wasStreaming) await stopStream(); // your own copy (or a link) replaces the stream
     st.localFile = localFile || null;
     if (st.isHost) {
+      if (hostMedia.kind === 'file') hostMedia.stream = $('streamHost').checked;
       st.hostMedia = hostMedia;
+      if (hostMedia.kind === 'url') {
+        st.stream.setShare(null);
+        window.api.streamUnshare();
+      } else {
+        applyShare();
+      }
       showMedia(hostMedia.kind === 'file' ? hostMedia.name : hostMedia.url, hostMedia.kind === 'url');
       // Files announce once mpv reports their duration; URLs (maybe live) announce straight away.
       if (hostMedia.kind === 'url') setTimeout(announceMedia, 1500);
     } else {
       showMedia(localFile ? localFile.name : target, /^https?:\/\//i.test(target));
       checkFileMatch();
+      updateStreamOffer();
     }
   }
 
@@ -617,6 +728,29 @@
       notify: (text) => addMessage('', text, true),
     });
 
+    st.stream = window.WatchPartyStream.create({
+      myId: st.clientId,
+      send: (payload) => broadcast('fs', payload),
+      members: () => Object.values(ch.presenceState()).flat(),
+      iceServers: [...window.WatchPartyCallUtil.DEFAULT_ICE, ...(cfg.iceServers || [])],
+      onHostStats: showHostStats,
+      onGuestStats: showStreamStats,
+      onLost: (text) => {
+        st.lostShown = true;
+        showWarning(text);
+        st.streamStarting = false;
+        if (st.streamingKey) {
+          // the stream broke for good: mpv's connection to the host is gone; offer to start again
+          st.streamingKey = null;
+          st.localFile = null;
+          window.api.streamStop();
+          $('streamInfo').classList.add('hidden');
+        }
+        updateStreamOffer();
+      },
+    });
+
+    ch.on('broadcast', { event: 'fs' }, ({ payload }) => st.stream.onSignal(payload));
     ch.on('broadcast', { event: 'rtc' }, ({ payload }) => st.call.onSignal(payload));
     ch.on('broadcast', { event: 'state' }, ({ payload }) => onRemoteState(payload));
     ch.on('broadcast', { event: 'media' }, ({ payload }) => onRemoteMedia(payload));
@@ -668,6 +802,7 @@
     $('url').disabled = !host;
     $('openUrl').disabled = !host;
     $('syncNow').classList.toggle('hidden', host); // guests only
+    $('streamHost').parentElement.classList.toggle('hidden', !host); // the host decides whether friends may stream from them
     $('controlToggle').classList.toggle('hidden', !host); // host decides ...
     $('controlInfo').classList.toggle('hidden', host); // ... guests are told
     updateControlUi();

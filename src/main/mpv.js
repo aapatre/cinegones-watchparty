@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
 
-const OBSERVED = ['time-pos', 'pause', 'speed', 'duration', 'path', 'fullscreen', 'video-params/h'];
+const OBSERVED = ['time-pos', 'pause', 'speed', 'duration', 'path', 'fullscreen', 'video-params/h', 'demuxer-cache-duration'];
 
 // Video quality for web links (YouTube etc.), as a maximum height in pixels. 0 = best available.
 const QUALITIES = [0, 2160, 1440, 1080, 720, 480, 360];
@@ -206,9 +206,20 @@ class MpvController extends EventEmitter {
   }
 
   async load(target) {
+    this.streamUrl = null;
     await this.start();
     await this.setProperty('pause', true);
     await this.command('loadfile', target, 'replace');
+  }
+
+  // Play a file that is streamed from the host through our own local address (see streamserver.js).
+  // Not a web link, so yt-dlp stays out of it; a big read-ahead cache rides out network hiccups.
+  async loadStream(url) {
+    await this.start();
+    await this.setProperty('pause', true);
+    this.streamUrl = url;
+    await this.command('loadfile', url, 'replace', -1,
+      'ytdl=no,cache=yes,demuxer-max-bytes=400MiB,demuxer-max-back-bytes=100MiB,demuxer-readahead-secs=600,cache-pause-wait=4,network-timeout=60');
   }
 
   // Choose the quality used for web links from now on (takes effect on the next load / reload).
@@ -223,7 +234,7 @@ class MpvController extends EventEmitter {
   async reload() {
     if (!this.running) return false;
     const current = await this.command('get_property', 'path').catch(() => null);
-    if (typeof current !== 'string' || !/^https?:\/\//i.test(current)) return false;
+    if (typeof current !== 'string' || !/^https?:\/\//i.test(current) || current === this.streamUrl) return false;
     let pos = await this.command('get_property', 'time-pos').catch(() => 0);
     if (typeof pos !== 'number' || !(pos > 0)) pos = 0;
     await this.setProperty('pause', true);

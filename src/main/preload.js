@@ -12,6 +12,16 @@ contextBridge.exposeInMainWorld('api', {
   mpvSeek: (pos) => ipcRenderer.invoke('mpv:seek', pos),
   mpvQuality: (height) => ipcRenderer.invoke('mpv:quality', height),
   onMpv: (cb) => ipcRenderer.on('mpv', (_e, payload) => cb(payload)),
+  // streaming a file from the host: the host side reads its own picked file, the guest side feeds mpv
+  streamRead: (start, length) => ipcRenderer.invoke('stream:read', start, length),
+  streamUnshare: () => ipcRenderer.send('stream:unshare'),
+  streamPlay: (info) => ipcRenderer.invoke('stream:play', info),
+  streamStop: () => ipcRenderer.invoke('stream:stop'),
+  streamChunk: (id, data) => ipcRenderer.send('stream:chunk', id, data),
+  streamDone: (id) => ipcRenderer.send('stream:done', id),
+  streamFail: (id, message) => ipcRenderer.send('stream:fail', id, message),
+  onStreamGet: (cb) => ipcRenderer.on('stream:get', (_e, req) => cb(req)),
+  onStreamCancel: (cb) => ipcRenderer.on('stream:cancel', (_e, id) => cb(id)),
   // helper programs (mpv, yt-dlp, Deno)
   toolsStatus: () => ipcRenderer.invoke('tools:status'),
   toolsPlan: (ids) => ipcRenderer.invoke('tools:plan', ids),

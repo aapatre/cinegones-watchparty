@@ -57,7 +57,7 @@ test('connects, observes properties, sends commands and emits events', async () 
 
   await mpv.start();
   const observed = fake.received.filter((c) => c[0] === 'observe_property').map((c) => c[2]);
-  assert.deepEqual(observed, ['time-pos', 'pause', 'speed', 'duration', 'path', 'fullscreen', 'video-params/h']);
+  assert.deepEqual(observed, ['time-pos', 'pause', 'speed', 'duration', 'path', 'fullscreen', 'video-params/h', 'demuxer-cache-duration']);
 
   await mpv.load('C:\\movie.mkv');
   assert.deepEqual(fake.received.slice(-2), [

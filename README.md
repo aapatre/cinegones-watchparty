@@ -22,6 +22,16 @@ No database tables are needed: rooms are Realtime Broadcast/Presence channels na
 - **Video quality** (YouTube and other web links): everyone picks their own in the sidebar, from 360p up to 2160p or *Best available*; the default is **1080p**. If the exact height isn't offered, the next lower one is used. It's personal: your choice is remembered on your PC and never changes anyone else's picture. Changing it mid-video reloads your own player at the same spot (the sidebar shows what you're actually playing). If the *host* changes quality, the room pauses at that spot until they press play. Up to 1080p the app asks for H.264 (decodes on any GPU); above that it prefers VP9 over AV1, which is slow to decode on many PCs.
 - **Sync now** (guests, in the sidebar): jump to exactly where the host is, right away, instead of waiting for the next 2 s update. It also un-pauses you if you paused locally, and re-sends the host's link if you missed it.
 
+## Streaming a file from the host
+
+If the host opens a file that friends don't have, they can **watch it straight from the host's PC**: a *Watch the host's stream* button appears in their sidebar (the host's *Let friends stream this file from me* checkbox is on by default; untick it to stop).
+
+- The file travels **directly from the host's PC to each friend's PC** (WebRTC), **untouched**: friends see exactly the quality of the file. Nothing goes through Supabase, which only carries the small setup messages, so its bandwidth limits don't matter.
+- Friends play it in mpv like any local file, so seeking, subtitles, audio tracks and every codec work. mpv reads ahead into a big cache (up to ~400 MB) to ride out slow moments; the sidebar shows the current speed and how many seconds are buffered ahead.
+- **The limit is the host's upload speed**, because every streaming friend gets their own copy. As a rule of thumb the host needs about the file's bitrate times the number of friends (a 10 GB two-hour movie is about 12 Mbit/s per friend). Up to 5 friends can stream at once. Friends with their own copy of the file never need this.
+- If the connection drops it reconnects by itself and playback continues. If the host picks another file, switches streaming off, or leaves, friends are told.
+- Safety: friends can only ever read the one file the host picked, and only while streaming is on. On a friend's PC the video is served on `127.0.0.1` behind a random address, reachable from that PC only.
+
 ## Video chat
 
 Click **Join video chat** in the sidebar. Your camera and microphone start **only then**, and everyone who has joined sees and hears each other in small tiles. Mute, turn the camera off, switch devices, or leave any time; the speaking person's tile gets a green outline.
@@ -50,7 +60,7 @@ Click **Join video chat** in the sidebar. Your camera and microphone start **onl
 
 ## Possible future plans
 
-- **Host streams a local file** straight to everyone (peer to peer, so no Supabase bandwidth), with a "download first" option for slow connections.
+- **Download first** for streaming guests on slow connections: copy the file to their PC while it's still streamed, then switch to the local copy.
 - **Faces over the movie:** a floating overlay (separate always-on-top window above mpv) and a pop-out video chat window.
 - **Multi-monitor support:** video on one screen, chat and faces on another.
 - **Windows installer** for friends, with the Supabase URL and publishable key built in.
