@@ -345,7 +345,7 @@ ipcMain.handle('stream:play', async (_e, info) => {
     const url = await streamServer.open({ size, name: info.name });
     await getMpv().loadStream(url);
     await attachVideo();
-    return { ok: true, url };
+    return { ok: true, url, glued: !!mpvWin };
   } catch (err) {
     if (mpv && err.code === 'ENOENT') {
       mpv.kill();
@@ -369,7 +369,7 @@ ipcMain.handle('mpv:load', async (_e, target) => {
     endStream(); // loading something else ends a stream from the host
     await getMpv().load(target);
     await attachVideo();
-    return { ok: true };
+    return { ok: true, glued: !!mpvWin };
   } catch (err) {
     // Drop the failed controller so the next attempt re-reads config and starts fresh.
     if (mpv) {

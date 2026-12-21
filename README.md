@@ -26,6 +26,16 @@ builds `dist\WatchParty-<version>-Setup.exe`. Send that one file to your friends
 - Friends can override a single setting (for example add a relay server) with a `config.json` in `%APPDATA%\watchparty`.
 - **Windows warns "unknown publisher"** because the installer isn't code-signed (a certificate costs money). Click *More info*, then *Run anyway*. Friends update by installing a newer `WatchParty-<version>-Setup.exe` over the old one; bump `version` in `package.json` first.
 - **Antivirus and firewalls:** unsigned installers are a common false positive. Some antivirus programs (Bitdefender did this on the build PC) block or delete a freshly built unsigned `.exe`, or refuse the new program's first internet connection. If the build fails with "Can't open output file", or a file in `dist` disappears, add the project folder to the antivirus exclusions (or restore the file from quarantine). If a friend's copy says "Connection problem", it's almost always a firewall/antivirus prompt that has to be allowed: *WatchParty* needs internet access (Supabase, plus direct connections for video chat and streaming).
+- **Code signing** is the real fix for antivirus false positives and the "unknown publisher" warning. The build already signs automatically when a certificate is available; set these before `npm run dist` and nothing else changes:
+
+  ```powershell
+  $env:CSC_LINK = "C:\path\to\certificate.pfx"      # or a base64 string
+  $env:CSC_KEY_PASSWORD = "the certificate password"
+  npm run dist
+  ```
+
+  Where to get one: **SignPath Foundation** gives free certificates to open-source projects (this repo is public, so it may qualify; their CI-based flow is different from the two lines above), **Azure Trusted Signing** is the cheapest paid route (about $10 a month, needs a verified identity), and a classic OV/EV certificate from a certificate authority also works. Keep the certificate and its password out of the repository. A brand-new certificate still has to build reputation with SmartScreen; EV certificates skip that wait.
+- **If an antivirus quarantines `koffi`** (the small library that attaches mpv's window inside the app), the app still works: the video just opens in its own window and a note in the chat says why. Restoring the file and excluding WatchParty's folder brings the attached window back.
 - `npm run dist:dir` builds the unpacked app only (faster, for testing, in `dist\win-unpacked`).
 
 ## Using it

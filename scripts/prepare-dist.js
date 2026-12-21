@@ -32,4 +32,7 @@ if (ice.length) baked.iceServers = ice;
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, JSON.stringify(baked, null, 2) + '\n');
 console.log(`Baked settings written (${Object.keys(baked).join(', ')}). Project: ${baked.supabaseUrl}`);
+console.log(process.env.CSC_LINK
+  ? 'Code signing: certificate found (CSC_LINK), the installer will be signed.'
+  : 'Code signing: no certificate (CSC_LINK not set), the installer will be UNSIGNED. See README, "Code signing".');
 if (ice.length) console.log('Note: relay (TURN) credentials are included. Anyone who gets the installer can read them.');

@@ -364,6 +364,7 @@
       return updateStreamOffer();
     }
     window.WatchPartyStream.lastUrl = res.url; // for tests
+    noteGlue(res);
     st.localFile = { name: m.name, size: m.size };
     st.streamingKey = mediaKey(m);
     showMedia(m.name, false);
@@ -657,6 +658,14 @@
   });
 
   // ---------- opening media ----------
+  // If Windows access is blocked (an antivirus can quarantine the helper library), mpv still plays,
+  // just in its own window next to the app. Say so once instead of leaving people puzzled.
+  function noteGlue(res) {
+    if (!res || res.glued !== false || st.glueNoted) return;
+    st.glueNoted = true;
+    addMessage('', 'The video opened in its own window because the app could not attach it. If you use an antivirus, it may have blocked a file in WatchParty\'s folder (koffi): allow it and restart. Everything else works as usual.', true);
+  }
+
   async function loadMedia(target, hostMedia, localFile) {
     showWarning('');
     st.playbackStarted = false; // loading resets the player; don't read that as a user action
@@ -666,6 +675,7 @@
       if (res.needTools) openTools();
       return showWarning(res.error);
     }
+    noteGlue(res);
     if (wasStreaming) await stopStream(); // your own copy (or a link) replaces the stream
     st.localFile = localFile || null;
     if (st.isHost) {
