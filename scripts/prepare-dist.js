@@ -17,6 +17,13 @@ function fail(lines) {
   process.exit(1);
 }
 
+// A generic build (a public release made in CI) carries no project settings at all.
+if (process.env.WP_GENERIC_BUILD === '1') {
+  fs.rmSync(out, { force: true });
+  console.log('Generic build: no Supabase settings are baked in. The app asks for them on first start.');
+  process.exit(0);
+}
+
 let cfg;
 try {
   cfg = JSON.parse(fs.readFileSync(src, 'utf8'));

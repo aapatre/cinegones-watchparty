@@ -1,0 +1,56 @@
+# Builds the Windows installer on GitHub's own runners and has SignPath sign it.
+# NOT ACTIVE YET. Before it can work:
+#   1. SignPath Foundation has approved the project and you've set the values below.
+#   2. The app can run without a baked-in config (first-run settings screen), because a public
+#      release must not contain any private Supabase project. See README, "Code signing".
+# Start it by pushing a tag like v0.1.1, or run it by hand from the Actions tab.
+name: release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read   # SignPath reads the build's metadata
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # An unsigned installer, with no config.json (so nothing private is baked in).
+      - run: npm run dist
+        env:
+          WP_GENERIC_BUILD: '1'
+      - id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-unsigned
+          path: dist/WatchParty-*-Setup.exe
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: watchparty
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ needs.build.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-signed
+          path: signed/*.exe

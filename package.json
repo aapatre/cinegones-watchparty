@@ -1,6 +1,6 @@
 {
   "name": "watchparty",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Watch party app: synced mpv playback, chat, video chat and file streaming over Supabase Realtime and WebRTC",
   "author": "WatchParty",
   "main": "src/main/main.js",
