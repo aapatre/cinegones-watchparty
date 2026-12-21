@@ -1,12 +1,15 @@
 {
   "name": "watchparty",
   "version": "0.1.0",
-  "description": "Watch party app: synced mpv playback, chat, and (soon) video chat, over Supabase Realtime",
+  "description": "Watch party app: synced mpv playback, chat, video chat and file streaming over Supabase Realtime and WebRTC",
+  "author": "WatchParty",
   "main": "src/main/main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test \"test/*.test.js\"",
+    "dist": "node scripts/prepare-dist.js && electron-builder --win --x64",
+    "dist:dir": "node scripts/prepare-dist.js && electron-builder --win --x64 --dir"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
@@ -14,6 +17,27 @@
     "koffi": "^3.5.1"
   },
   "devDependencies": {
-    "electron": "^33.0.0"
+    "electron": "^33.0.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.aapatre.watchparty",
+    "productName": "WatchParty",
+    "copyright": "WatchParty",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["src/**/*", "package.json"],
+    "extraResources": [{ "from": "build/baked-config.json", "to": "config.json" }],
+    "asarUnpack": ["node_modules/7zip-bin/**/*", "node_modules/koffi/**/*"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "WatchParty-${version}-Setup.exe"
+    }
   }
 }

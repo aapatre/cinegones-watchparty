@@ -4,6 +4,7 @@ out/
 .env
 .env.*
 config.json
+build/baked-config.json
 *.log
 .DS_Store
 Thumbs.db

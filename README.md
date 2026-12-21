@@ -13,6 +13,21 @@ Status: phase 1 and 2 (rooms, synced playback with local files or URLs, chat). C
 
 No database tables are needed: rooms are Realtime Broadcast/Presence channels named by room code.
 
+## Installer for friends (Windows)
+
+```powershell
+npm run dist
+```
+
+builds `dist\WatchParty-<version>-Setup.exe`. Send that one file to your friends: they double-click it, WatchParty installs for them (no admin rights needed, no Node, no Git, no setup) and starts. On first launch it offers to download mpv, yt-dlp and Deno (see below).
+
+- **Your Supabase settings are baked in.** The build reads your local `config.json`, checks it, and packs **only** the project URL, the publishable key and any relay servers into the installer (`build/baked-config.json`, git-ignored). Nothing secret goes into the repository, and your own `mpvPath` stays on your PC. The build **refuses a secret / service_role key**, and the app refuses to start with one.
+- The publishable key is built to be public (it is what any app ships), but anyone who gets the installer can read it, so only send the installer to people you trust, and don't upload it to a public page unless you accept that. Its power is limited to what your Supabase project allows; you can rotate the key in Supabase any time and rebuild. Relay (TURN) credentials, if you added any, are inside the installer too.
+- Friends can override a single setting (for example add a relay server) with a `config.json` in `%APPDATA%\watchparty`.
+- **Windows warns "unknown publisher"** because the installer isn't code-signed (a certificate costs money). Click *More info*, then *Run anyway*. Friends update by installing a newer `WatchParty-<version>-Setup.exe` over the old one; bump `version` in `package.json` first.
+- **Antivirus and firewalls:** unsigned installers are a common false positive. Some antivirus programs (Bitdefender did this on the build PC) block or delete a freshly built unsigned `.exe`, or refuse the new program's first internet connection. If the build fails with "Can't open output file", or a file in `dist` disappears, add the project folder to the antivirus exclusions (or restore the file from quarantine). If a friend's copy says "Connection problem", it's almost always a firewall/antivirus prompt that has to be allowed: *WatchParty* needs internet access (Supabase, plus direct connections for video chat and streaming).
+- `npm run dist:dir` builds the unpacked app only (faster, for testing, in `dist\win-unpacked`).
+
 ## Using it
 
 - **Host:** enter a name, click *Create room*, share the 5-character code, then open a file or paste a URL.
@@ -63,7 +78,7 @@ Click **Join video chat** in the sidebar. Your camera and microphone start **onl
 - **Download first** for streaming guests on slow connections: copy the file to their PC while it's still streamed, then switch to the local copy.
 - **Faces over the movie:** a floating overlay (separate always-on-top window above mpv) and a pop-out video chat window.
 - **Multi-monitor support:** video on one screen, chat and faces on another.
-- **Windows installer** for friends, with the Supabase URL and publishable key built in.
+- **Code signing** for the installer (removes the "unknown publisher" warning) and **automatic updates**.
 - **Relay server (TURN)** shipped by default for friends behind strict networks.
 
 ## Helper programs (mpv, yt-dlp, Deno)

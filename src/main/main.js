@@ -8,6 +8,7 @@ const tools = require('./tools');
 const callUtil = require('../shared/callutil');
 const { attachWindow, isSupported } = require('./videohost');
 const { StreamServer } = require('./streamserver');
+const ConfigCheck = require('../shared/configcheck');
 
 // Layout: [ video area | sidebar ]. The sidebar is the web UI. On Windows, mpv's own window is
 // glued over the video area (owned by the app window, moved/resized with it - see videohost.js),
@@ -27,15 +28,33 @@ let quality = DEFAULT_QUALITY; // this person's max video height for web links (
 
 const MPV_LOG = () => path.join(app.getPath('userData'), 'mpv.log');
 
+// Settings come from the installer (resources/config.json, written by `npm run dist`) or, when
+// running from source, from config.json next to the code. A config.json in this app's data folder
+// (%APPDATA%\watchparty) overrides single entries, e.g. to add a relay server.
 function readConfig() {
-  const file = path.join(app.getAppPath(), 'config.json');
+  const base = app.isPackaged ? path.join(process.resourcesPath, 'config.json') : path.join(app.getAppPath(), 'config.json');
+  const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+  let cfg = null;
+  let readError = null;
   try {
-    const cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) throw new Error('supabaseUrl / supabaseAnonKey missing');
-    return cfg;
+    cfg = readJson(base);
   } catch (err) {
-    return { error: `Could not read config.json (copy config.example.json and fill it in): ${err.message}` };
+    readError = err;
   }
+  try {
+    cfg = { ...(cfg || {}), ...readJson(path.join(app.getPath('userData'), 'config.json')) };
+  } catch {
+    /* no personal overrides */
+  }
+  if (!cfg) {
+    return {
+      error: app.isPackaged
+        ? 'This copy of WatchParty has no server settings built in. Ask for a newer installer.'
+        : `Could not read config.json (copy config.example.json and fill it in): ${readError && readError.message}`,
+    };
+  }
+  const bad = ConfigCheck.problems(cfg);
+  return bad.length ? { error: bad[0] } : cfg;
 }
 
 function send(payload) {
