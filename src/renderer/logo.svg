@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="512" height="512">
+  <!-- CinéGones: a traboule (Lyon passageway) with a play button inside. -->
+  <rect width="180" height="180" rx="40" fill="#1E1838"/>
+  <path d="M38 152V84a52 52 0 0 1 104 0v68h-20V84a32 32 0 0 0-64 0v68z" fill="#FFF4E6"/>
+  <path d="M68 85l43 25-43 25z" fill="#E0366F" stroke="#E0366F" stroke-width="8" stroke-linejoin="round"/>
+</svg>

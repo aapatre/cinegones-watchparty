@@ -4,7 +4,7 @@
 html, body { height: 100%; margin: 0; overflow: hidden; }
 body {
   font: 14px/1.4 system-ui, sans-serif;
-  background: #111318; color: #e6e8ee;
+  background: #13101f; color: #fff4e6;
 }
 #app { display: flex; height: 100vh; }
 
@@ -15,11 +15,11 @@ body {
 }
 #stage .card { width: min(360px, 90%); }
 /* Drag handle between the video and the sidebar (6px: keep in sync with HANDLE_W in shared/layout.js). */
-#resizer { flex: none; width: 6px; cursor: col-resize; background: #14161c; border-left: 1px solid #23262f; }
-#resizer:hover, #resizer.dragging { background: #2c3a66; }
+#resizer { flex: none; width: 6px; cursor: col-resize; background: #181427; border-left: 1px solid #2e2850; }
+#resizer:hover, #resizer.dragging { background: #7a2a52; }
 #side {
   flex: none; width: var(--side-w); display: flex; flex-direction: column; min-height: 0;
-  background: #14161c; padding: 12px; gap: 10px; overflow: hidden;
+  background: #181427; padding: 12px; gap: 10px; overflow: hidden;
 }
 #side > * { flex: none; }
 /* Collapsed: only a thin rail with a button to bring the sidebar back (RAIL_W = 40 in shared/layout.js). */
@@ -33,43 +33,47 @@ body.collapsed #side > *:not(#rail) { display: none !important; }
 
 header { display: flex; align-items: center; gap: 10px; }
 h1 { font-size: 16px; margin: 0; }
+.brand-mark { flex: none; border-radius: 6px; }
+#lobby .brand-mark { display: block; margin: 0 auto 8px; border-radius: 16px; }
+#lobby h2, #lobby .tagline { text-align: center; }
+#lobby .tagline { margin: -6px 0 14px; }
 h2 { font-size: 15px; margin: 0 0 10px; }
-h3 { font-size: 12px; margin: 14px 0 6px; color: #9aa0ad; text-transform: uppercase; letter-spacing: .05em; }
-.card { background: #181b22; border: 1px solid #23262f; border-radius: 10px; padding: 16px; }
+h3 { font-size: 12px; margin: 14px 0 6px; color: #aba3c4; text-transform: uppercase; letter-spacing: .05em; }
+.card { background: #1e1838; border: 1px solid #2e2850; border-radius: 10px; padding: 16px; }
 .hidden { display: none !important; }
 .row { display: flex; gap: 8px; margin-top: 8px; }
 label { display: block; }
 input {
-  flex: 1; min-width: 0; width: 100%; padding: 8px 10px; background: #0f1116; color: inherit;
-  border: 1px solid #2c303b; border-radius: 6px;
+  flex: 1; min-width: 0; width: 100%; padding: 8px 10px; background: #110e1d; color: inherit;
+  border: 1px solid #342d57; border-radius: 6px;
 }
 label input { margin-top: 4px; }
 label select { display: block; width: 100%; margin-top: 4px; }
 input[type="checkbox"] { flex: none; width: auto; margin: 0 6px 0 0; vertical-align: middle; }
 button {
-  padding: 8px 12px; background: #3b6cff; color: #fff; border: 0; border-radius: 6px;
+  padding: 8px 12px; background: #cf2a63; color: #fff; border: 0; border-radius: 6px;
   cursor: pointer; white-space: nowrap;
 }
-button:hover { background: #4f7bff; }
-button:disabled { background: #2c303b; color: #777; cursor: default; }
+button:hover { background: #e0366f; }
+button:disabled { background: #342d57; color: #777; cursor: default; }
 select {
-  padding: 6px 8px; background: #0f1116; color: inherit; border: 1px solid #2c303b; border-radius: 6px;
+  padding: 6px 8px; background: #110e1d; color: inherit; border: 1px solid #342d57; border-radius: 6px;
 }
 select:disabled, input:disabled { opacity: .5; }
-button.secondary { background: #2c303b; }
-button.secondary:hover { background: #3a3f4d; }
+button.secondary { background: #342d57; }
+button.secondary:hover { background: #443b70; }
 button.small { padding: 3px 9px; font-size: 12px; margin-left: auto; }
 #toolsList { list-style: none; margin: 8px 0; padding: 0; }
-#toolsList li { padding: 6px 0; border-top: 1px solid #23262f; }
+#toolsList li { padding: 6px 0; border-top: 1px solid #2e2850; }
 #toolsList .st { display: block; font-size: 12px; margin-top: 2px; }
 #toolsList .ok { color: #6fdc8c; }
 #toolsList .bad { color: #ff8b8b; }
 progress { width: 100%; height: 8px; margin-top: 4px; }
-.chip { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #23262f; color: #9aa0ad; }
+.chip { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #2e2850; color: #aba3c4; }
 .chip.ok { background: #14351f; color: #6fdc8c; }
 .chip.err { background: #3a1818; color: #ff8b8b; }
-.code { font-family: ui-monospace, monospace; letter-spacing: .15em; background: #0f1116; padding: 2px 8px; border-radius: 6px; }
-.muted { color: #9aa0ad; }
+.code { font-family: ui-monospace, monospace; letter-spacing: .15em; background: #110e1d; padding: 2px 8px; border-radius: 6px; }
+.muted { color: #aba3c4; }
 .warn { color: #ffcf6b; background: #332a12; padding: 8px 10px; border-radius: 6px; word-break: break-word; }
 .small { font-size: 12px; margin: 8px 0 0; }
 .one-line { margin: 4px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -85,7 +89,7 @@ progress { width: 100%; height: 8px; margin-top: 4px; }
 .callhead h3 { margin: 4px 0; }
 #layoutBtns { display: flex; gap: 4px; }
 #layoutBtns button { margin-left: 0; padding: 2px 8px; }
-#layoutBtns button.active { background: #3b6cff; }
+#layoutBtns button.active { background: #cf2a63; }
 #callCard .row { flex-wrap: wrap; }
 #callDevices { margin-top: 8px; }
 #callDevices label { margin-top: 6px; font-size: 12px; }
@@ -103,19 +107,19 @@ progress { width: 100%; height: 8px; margin-top: 4px; }
 /* Grid: two columns. */
 #tiles.layout-grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; align-content: start; }
 #tiles.layout-grid .tile { aspect-ratio: 16 / 9; }
-.tile { position: relative; background: #0f1116; border-radius: 6px; overflow: hidden; outline: 2px solid transparent; }
+.tile { position: relative; background: #110e1d; border-radius: 6px; overflow: hidden; outline: 2px solid transparent; }
 .tile video { display: block; width: 100%; height: 100%; object-fit: cover; background: #000; }
 .tile.local video { transform: scaleX(-1); } /* a mirror, like a real one */
 .tile.off video { visibility: hidden; }
-.tile .ph { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 26px; color: #9aa0ad; }
+.tile .ph { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 26px; color: #aba3c4; }
 .tile.off .ph { display: flex; }
 .tile .nm { position: absolute; left: 4px; bottom: 3px; max-width: 90%; padding: 1px 5px; font-size: 11px; border-radius: 4px; background: rgba(0, 0, 0, .65); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile .badge { position: absolute; right: 4px; top: 3px; padding: 1px 5px; font-size: 11px; border-radius: 4px; background: #3a1818; color: #ff8b8b; }
-.tile.speaking { outline-color: #6fdc8c; }
+.tile.speaking { outline-color: #ffb547; }
 .tile[data-state="connecting"], .tile[data-state="new"] { opacity: .6; }
 .tile[data-state="failed"] .nm { background: #3a1818; }
 #chatCard { flex: 1 1 30%; min-height: 120px; display: flex; flex-direction: column; }
 #chatCard h3 { margin: 4px 0 6px; }
-#messages { flex: 1; min-height: 0; overflow-y: auto; background: #0f1116; border-radius: 6px; padding: 8px; word-break: break-word; }
-#messages .sys { color: #9aa0ad; font-style: italic; }
-#messages b { color: #8fb0ff; }
+#messages { flex: 1; min-height: 0; overflow-y: auto; background: #110e1d; border-radius: 6px; padding: 8px; word-break: break-word; }
+#messages .sys { color: #aba3c4; font-style: italic; }
+#messages b { color: #ffb547; }

@@ -202,7 +202,7 @@ function createWindow() {
     minWidth: 760,
     minHeight: 480,
     title: 'CinéGones',
-    backgroundColor: '#111318',
+    backgroundColor: '#13101f',
     show: false, // shown on ready-to-show to avoid a white flash
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
