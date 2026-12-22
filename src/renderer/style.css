@@ -1,9 +1,14 @@
-:root { --side-w: 340px; } /* set by renderer.js from the width the main process confirms (shared/layout.js) */
+:root { --side-w: 340px; color-scheme: dark; accent-color: #cf2a63; scrollbar-color: #443b70 transparent; } /* set by renderer.js from the width the main process confirms (shared/layout.js) */
+
+/* Barlow (SIL Open Font License, see fonts/OFL.txt), the same family as the wordmark. */
+@font-face { font-family: Barlow; font-weight: 400; src: url('fonts/Barlow-Regular.ttf') format('truetype'); }
+@font-face { font-family: Barlow; font-weight: 500 700; src: url('fonts/Barlow-Medium.ttf') format('truetype'); }
 
 * { box-sizing: border-box; }
+button, input, select, textarea { font-family: inherit; font-size: 14px; }
 html, body { height: 100%; margin: 0; overflow: hidden; }
 body {
-  font: 14px/1.4 system-ui, sans-serif;
+  font: 15px/1.4 Barlow, system-ui, sans-serif;
   background: #13101f; color: #fff4e6;
 }
 #app { display: flex; height: 100vh; }
@@ -39,7 +44,7 @@ h1 { font-size: 16px; margin: 0; }
 .brand-mark { flex: none; border-radius: 6px; }
 #lobby .brand-mark { display: block; margin: 0 auto 8px; border-radius: 16px; }
 #lobby h2, #lobby .tagline { text-align: center; }
-#lobby .tagline { margin: -6px 0 14px; }
+#lobby .tagline { margin: -2px 0 18px; font-size: 13px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: #ffb547; }
 h2 { font-size: 15px; margin: 0 0 10px; }
 h3 { font-size: 12px; margin: 14px 0 6px; color: #aba3c4; text-transform: uppercase; letter-spacing: .05em; }
 .card { background: #1e1838; border: 1px solid #2e2850; border-radius: 10px; padding: 16px; }
@@ -55,7 +60,7 @@ label select { display: block; width: 100%; margin-top: 4px; }
 input[type="checkbox"] { flex: none; width: auto; margin: 0 6px 0 0; vertical-align: middle; }
 button {
   padding: 8px 12px; background: #cf2a63; color: #fff; border: 0; border-radius: 6px;
-  cursor: pointer; white-space: nowrap;
+  cursor: pointer; white-space: nowrap; font-weight: 500; letter-spacing: .02em;
 }
 button:hover { background: #e0366f; }
 button:disabled { background: #342d57; color: #777; cursor: default; }
@@ -65,7 +70,7 @@ select {
 select:disabled, input:disabled { opacity: .5; }
 button.secondary { background: #342d57; }
 button.secondary:hover { background: #443b70; }
-button.small { padding: 3px 9px; font-size: 12px; margin-left: auto; }
+button.small { padding: 3px 9px; font-size: 13px; margin-left: auto; }
 #toolsList { list-style: none; margin: 8px 0; padding: 0; }
 #toolsList li { padding: 6px 0; border-top: 1px solid #2e2850; }
 #toolsList .st { display: block; font-size: 12px; margin-top: 2px; }
@@ -75,7 +80,7 @@ progress { width: 100%; height: 8px; margin-top: 4px; }
 .chip { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #2e2850; color: #aba3c4; }
 .chip.ok { background: #14351f; color: #6fdc8c; }
 .chip.err { background: #3a1818; color: #ff8b8b; }
-.code { font-family: ui-monospace, monospace; letter-spacing: .15em; background: #110e1d; padding: 2px 8px; border-radius: 6px; }
+.code { font-weight: 500; font-size: 17px; letter-spacing: .2em; background: #110e1d; padding: 2px 8px; border-radius: 6px; }
 .muted { color: #aba3c4; }
 .warn { color: #ffcf6b; background: #332a12; padding: 8px 10px; border-radius: 6px; word-break: break-word; }
 .small { font-size: 12px; margin: 8px 0 0; }
