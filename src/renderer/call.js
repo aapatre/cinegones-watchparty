@@ -289,7 +289,8 @@
     function onPresence(members) {
       const others = members.filter((m) => m.id !== opts.myId);
       const inCall = inCallMembers(others);
-      $('callCount').textContent = inCall.length ? `${inCall.length + (local.joined ? 1 : 0)} in the video chat` : 'Nobody is in the video chat yet.';
+      $('callCount').textContent = `${inCall.length} in the video chat`;
+      $('callCount').classList.toggle('hidden', local.joined || !inCall.length);
       if (!local.joined) return;
       const present = new Set(others.map((m) => m.id));
       const want = new Set(inCall.map((m) => m.id));
@@ -371,11 +372,10 @@
 
     function buttons() {
       $('callJoin').classList.toggle('hidden', local.joined);
-      for (const id of ['callMic', 'callCam', 'callLeave']) $(id).classList.toggle('hidden', !local.joined);
+      for (const id of ['callMic', 'callCam', 'callLeave', 'layoutCycle']) $(id).classList.toggle('hidden', !local.joined);
       $('callDevices').classList.toggle('hidden', !local.joined);
-      // Once you're in, the faces are the message: drop the explanations to give them the room.
-      $('callHint').classList.toggle('hidden', local.joined);
-      $('callCount').classList.toggle('hidden', local.joined);
+      // Once you're in, the faces are the message.
+      if (local.joined) $('callCount').classList.add('hidden');
       $('callMic').textContent = local.micOn ? 'Mute' : 'Unmute';
       $('callMic').disabled = !local.audio;
       $('callCam').textContent = local.video ? 'Camera off' : 'Camera on';

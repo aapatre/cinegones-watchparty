@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, dialog, screen, session } = require('electron');
+const { app, BrowserWindow, ipcMain, clipboard, dialog, screen, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -243,6 +243,10 @@ function setupPermissions() {
   });
   ses.setPermissionCheckHandler((_wc, permission, _origin, details) => permission === 'media' && isOurPage(details && details.requestingUrl));
 }
+
+ipcMain.on('clipboard:write', (_e, text) => {
+  if (typeof text === 'string' && text.length <= 200) clipboard.writeText(text);
+});
 
 ipcMain.handle('config:get', () => {
   const cfg = readConfig();

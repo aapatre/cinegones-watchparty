@@ -54,10 +54,35 @@
   // Web links (YouTube etc.) take 10-15 s to resolve while mpv's window stays empty.
   function showMedia(label, loading) {
     st.mediaLabel = label;
-    if (st.isHost) $('roomMore').open = false; // the host picked something: give the space back to the faces
+    if (st.isHost) st.changeOpen = false; // picked: fold the picker away again
     $('mediaInfo').textContent = loading
       ? `Loading ${label} (web links can take 10-15 seconds)...`
-      : `Ready: ${label}. Use the controls on the video to play.`;
+      : label;
+    updateMediaUi();
+  }
+  // Before a video is open, the picker is the big card in the middle of the window. Afterwards it
+  // lives in the sidebar, behind "Change video". The elements move, so their handlers stay.
+  function updateMediaUi() {
+    const inRoom = !!st.inRoom;
+    const loaded = !!st.mediaLabel;
+    document.body.classList.toggle('has-media', loaded);
+    const slot = $(loaded ? 'changeSlot' : 'pickerSlot');
+    if ($('mediaPicker').parentElement !== slot) slot.appendChild($('mediaPicker'));
+    const streamSlot = $(loaded || !inRoom ? 'streamSlot' : 'pickerStream');
+    if ($('streamRow').parentElement !== streamSlot) streamSlot.appendChild($('streamRow'));
+    $('pickerCard').classList.toggle('hidden', !inRoom || loaded);
+    $('mediaActions').classList.toggle('hidden', !loaded);
+    $('changeSlot').classList.toggle('hidden', !loaded || !st.changeOpen);
+    $('changeBtn').setAttribute('aria-expanded', String(!!st.changeOpen));
+    $('urlRow').classList.toggle('hidden', !st.isHost); // only the host picks links
+    const m = st.isHost ? null : st.remoteMedia;
+    const file = !!m && m.kind === 'file';
+    $('openFile').textContent = st.isHost ? 'Choose a video file' : 'Open my copy of the file';
+    $('openFile').classList.toggle('secondary', file && !!m.stream);
+    $('mediaPicker').classList.toggle('hidden', !st.isHost && !file && !loaded);
+    $('pickerTitle').textContent = st.isHost ? 'What are we watching?' : file ? 'Movie time' : 'Waiting for the host to pick a video';
+    $('pickerHint').textContent = file ? `The host is playing "${m.name}" (${fmtSize(m.size)}).` : '';
+    $('pickerHint').classList.toggle('hidden', !file);
   }
   function fmtTime(s) {
     s = Math.max(0, Math.floor(s));
@@ -73,8 +98,8 @@
     line.textContent = '';
     if (!st.channel) return;
     const all = Object.values(st.channel.presenceState()).flat();
-    // One compact line: the faces in the video chat already show names, this covers everyone else too.
-    line.textContent = all.map((m) => (m.name || 'Guest') + (m.host ? ' (host)' : '') + (m.id === st.clientId ? ' (you)' : '')).join(', ');
+    const others = all.filter((m) => m.id !== st.clientId).map((m) => (m.name || 'Guest') + (m.host ? ' (host)' : ''));
+    line.textContent = others.length ? 'With ' + others.join(', ') : 'Just you so far';
     if (st.call) st.call.onPresence(all); // who is in the video chat follows the same list
   }
 
@@ -210,6 +235,10 @@
       clearTimeout(st.syncTimer);
     }
     const act = Sync.computeAction(st.local, p, options);
+    // Offer "Sync now" only when we stay out of step for two updates in a row.
+    const off = st.local.pause !== p.pause || Math.abs(st.local.pos - p.pos) > 1.5;
+    st.offBeats = off ? (st.offBeats || 0) + 1 : 0;
+    $('syncNow').classList.toggle('hidden', st.offBeats < 2);
     // Remember what we change ourselves, so it is not mistaken for the user's own action.
     if (act.pause !== undefined) {
       st.applied.pause = { value: act.pause, until: now + APPLIED_MS };
@@ -300,12 +329,13 @@
         if (!res.ok) {
           if (res.needTools) openTools();
           showWarning(res.error);
+          st.mediaLabel = null;
+          updateMediaUi();
         }
       }
     } else {
-      $('mediaInfo').textContent = m.stream && !st.localFile
-        ? `Host is playing "${m.name}" (${fmtSize(m.size)}). Open your own copy of the same file, or watch the host's stream.`
-        : `Host is playing "${m.name}" (${fmtSize(m.size)}). Open your own copy of the same file.`;
+      $('mediaInfo').textContent = `Host is playing "${m.name}" (${fmtSize(m.size)}).`;
+      updateMediaUi();
       checkFileMatch();
       // The host picked something else while we were streaming: follow along if it can be streamed too.
       const wasStreaming = !!st.streamingKey && st.streamingKey !== mediaKey(m);
@@ -382,6 +412,7 @@
     $('streamRow').classList.toggle('hidden', !offer);
     if (offer) $('watchStream').textContent = `Watch the host's stream (${fmtSize(m.size)})`;
     $('watchStream').disabled = false;
+    updateMediaUi();
   }
 
   async function startStream(m) {
@@ -487,7 +518,9 @@
       else detectGuestSeek();
     } else if (ev.kind === 'exit') {
       st.local = { pos: null, pause: true, speed: 1, duration: null, path: null };
-      $('mediaInfo').textContent = 'Player closed.';
+      $('mediaInfo').textContent = '';
+      st.mediaLabel = null;
+      updateMediaUi();
       stopStream().then(updateStreamOffer); // a closed player ends the stream; the button comes back
     } else if (ev.kind === 'error') {
       showWarning(ev.message);
@@ -711,7 +744,7 @@
   function noteGlue(res) {
     if (!res || res.glued !== false || st.glueNoted) return;
     st.glueNoted = true;
-    addMessage('', 'The video opened in its own window because the app could not attach it. If you use an antivirus, it may have blocked a file in WatchParty\'s folder (koffi): allow it and restart. Everything else works as usual.', true);
+    addMessage('', 'The video opened in its own window because the app could not attach it. If you use an antivirus, it may have blocked a file in CinéGones\'s folder (koffi): allow it and restart. Everything else works as usual.', true);
   }
 
   async function loadMedia(target, hostMedia, localFile) {
@@ -856,26 +889,45 @@
     setStatus('Connecting…');
     if (!(await connect(code, host))) return;
     $('lobby').classList.add('hidden');
-    $('stageHint').classList.remove('hidden');
     $('room').classList.remove('hidden');
     $('chatCard').classList.remove('hidden');
     $('callCard').classList.remove('hidden');
-    $('roomMore').open = host; // a new host needs the file/URL box; guests get the space for the faces
     $('roomCode').textContent = code;
-    $('role').textContent = host ? 'host' : 'guest';
+    st.inRoom = true;
     $('url').disabled = !host;
     $('openUrl').disabled = !host;
-    $('syncNow').classList.toggle('hidden', host); // guests only
-    $('streamHost').parentElement.classList.toggle('hidden', !host); // the host decides whether friends may stream from them
-    $('controlToggle').classList.toggle('hidden', !host); // host decides ...
+    $('hostSettings').classList.toggle('hidden', !host); // only the host decides these
     $('controlInfo').classList.toggle('hidden', host); // ... guests are told
     updateControlUi();
-    $('mediaInfo').textContent = host ? 'Pick a file or paste a URL to start.' : 'Waiting for the host to pick something. You can open your copy of the file once they do.';
+    updateMediaUi();
     addMessage('', host ? 'Room created. Share the code with your friends.' : 'Joined room ' + code, true);
     if (host) st.heartbeat = setInterval(() => sendState('beat'), HEARTBEAT_MS);
   }
 
   $('syncNow').addEventListener('click', syncNow);
+  $('changeBtn').addEventListener('click', () => {
+    st.changeOpen = !st.changeOpen;
+    updateMediaUi();
+  });
+  function showSettings(on) {
+    document.body.classList.toggle('settings', on);
+    $('settings').classList.toggle('hidden', !on);
+    $('settingsBtn').setAttribute('aria-pressed', String(on));
+  }
+  $('settingsBtn').addEventListener('click', () => showSettings(!document.body.classList.contains('settings')));
+  $('settingsClose').addEventListener('click', () => showSettings(false));
+  $('toolsBtn').addEventListener('click', () => showSettings(false)); // the tools card opens in the sidebar
+  $('copyInvite').addEventListener('click', async () => {
+    await window.api.copyText(`Join my CinéGones room with the code ${st.code}`);
+    $('copyInvite').textContent = 'Copied';
+    setTimeout(() => { $('copyInvite').textContent = 'Invite'; }, 1500);
+  });
+  $('layoutCycle').addEventListener('click', () => {
+    const all = [...$('layoutBtns').querySelectorAll('button')];
+    const next = all[(all.findIndex((b) => b.classList.contains('active')) + 1) % all.length];
+    next.click();
+    addMessage('', `Video chat layout: ${next.textContent}`, true);
+  });
   $('guestControl').addEventListener('change', (e) => {
     st.guestControl = e.target.checked;
     sendSettings();

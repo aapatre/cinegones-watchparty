@@ -24,7 +24,20 @@
           <button id="join">Join</button>
         </div>
       </section>
-      <p id="stageHint" class="muted hidden">Pick a file or paste a URL in the sidebar to start. Move the mouse over the video for playback controls.</p>
+      <section id="pickerCard" class="card hidden">
+        <h2 id="pickerTitle">What are we watching?</h2>
+        <p id="pickerHint" class="muted hidden"></p>
+        <div id="pickerSlot">
+          <div id="mediaPicker">
+            <button id="openFile">Choose a video file</button>
+            <div id="urlRow" class="row">
+              <input id="url" placeholder="Or paste a YouTube or video link" />
+              <button id="openUrl" class="secondary">Play</button>
+            </div>
+          </div>
+        </div>
+        <div id="pickerStream"></div>
+      </section>
     </div>
 
     <div id="resizer" title="Drag to resize the sidebar. Double-click to reset."></div>
@@ -36,7 +49,7 @@
       <header>
         <h1><img class="wordmark" src="wordmark.svg" alt="CinéGones" /></h1>
         <span id="status" class="chip">Not connected</span>
-        <button id="toolsBtn" class="secondary small" title="Install or update mpv, yt-dlp and Deno">Tools</button>
+        <button id="settingsBtn" class="secondary small" title="Settings" aria-label="Settings" aria-pressed="false">&#9881;</button>
         <button id="sideHide" class="secondary small" title="Hide the sidebar (Ctrl+B)">&#9654;</button>
       </header>
 
@@ -54,84 +67,84 @@
       </section>
 
       <section id="room" class="hidden">
-        <div class="roombar">
-          <span id="roomCode" class="code"></span>
-          <span id="role" class="chip"></span>
-          <button id="syncNow" class="hidden small" title="Jump to exactly where the host is">Sync now</button>
+        <div id="invite">
+          <span id="roomCode" class="code" title="Room code"></span>
+          <button id="copyInvite" title="Copy an invitation with the room code">Invite</button>
         </div>
         <p id="members" class="muted one-line" title="Everyone in the room"></p>
-        <p id="mediaInfo" class="muted clamp">No media loaded.</p>
-        <div id="streamRow" class="row hidden">
-          <button id="watchStream" title="The video comes straight from the host's PC, in its original quality. It never goes through Supabase.">Watch the host's stream</button>
+        <p id="mediaInfo" class="muted one-line"></p>
+        <div id="mediaActions" class="row">
+          <button id="openSub" class="secondary" title="Add a subtitle file (.srt, .ass, .ssa, .vtt, .sub, .sup)">Subtitles</button>
+          <button id="changeBtn" class="secondary" aria-expanded="false">Change video</button>
+          <button id="syncNow" class="hidden" title="Jump to exactly where the host is">Sync now</button>
+        </div>
+        <div id="changeSlot" class="hidden"></div>
+        <div id="streamSlot">
+          <div id="streamRow" class="row hidden">
+            <button id="watchStream" title="The video comes straight from the host's PC, in its original quality. It never goes through Supabase.">Watch the host's stream</button>
+          </div>
         </div>
         <p id="streamInfo" class="muted small hidden"></p>
+        <p id="streamHostInfo" class="muted small hidden"></p>
         <p id="warning" class="warn hidden"></p>
-        <details id="roomMore">
-          <summary class="muted">Video and settings</summary>
-          <div id="mediaControls">
-            <div class="row">
-              <button id="openFile">Open file…</button>
-            </div>
-            <div class="row">
-              <button id="openSub" class="secondary" title="Add a subtitle file (.srt, .ass, .ssa, .vtt, .sub, .sup) to the video that is playing">Subtitles…</button>
-            </div>
-            <label class="muted" title="A copy of the subtitle file (up to 150 KB) is sent to everyone in the room, and shows up in their player."><input type="checkbox" id="subShare" checked /> Share added subtitles with the room</label>
-            <label class="muted" title="Subtitles that friends share are added to your player and switched on. Untick to ignore them."><input type="checkbox" id="subAccept" checked /> Load subtitles friends share</label>
-            <label class="muted" title="Friends who don't have the file can watch it straight from your PC, in the file's original quality. It uses your upload speed, one copy per friend who streams."><input type="checkbox" id="streamHost" checked /> Let friends stream this file from me</label>
-            <p id="streamHostInfo" class="muted small hidden"></p>
-            <div class="row">
-              <input id="url" placeholder="Video / YouTube URL" />
-              <button id="openUrl">Play</button>
-            </div>
-          </div>
-          <label class="muted" title="Only for YouTube and other web links. Your own setting: it does not affect anyone else.">Video quality (web links)
-            <select id="quality">
-              <option value="0">Best available</option>
-              <option value="2160">2160p (4K)</option>
-              <option value="1440">1440p</option>
-              <option value="1080" selected>1080p (default)</option>
-              <option value="720">720p</option>
-              <option value="480">480p</option>
-              <option value="360">360p</option>
-            </select>
-          </label>
-          <p id="qualityNow" class="muted hidden"></p>
-          <label id="controlToggle" class="muted hidden"><input type="checkbox" id="guestControl" checked /> Let everyone control playback</label>
-          <p id="controlInfo" class="muted hidden"></p>
-        </details>
+      </section>
+
+      <section id="settings" class="hidden" aria-label="Settings">
+        <div class="callhead"><h2>Settings</h2><button id="settingsClose" class="secondary small">Done</button></div>
+        <h3>Subtitles</h3>
+        <label class="opt" title="A copy of a subtitle file you add (up to 150 KB) is sent to everyone in the room."><span>Share mine with the room</span><input type="checkbox" id="subShare" checked /></label>
+        <label class="opt" title="Subtitles that friends share are added to your player and switched on."><span>Load subtitles friends share</span><input type="checkbox" id="subAccept" checked /></label>
+        <div id="hostSettings">
+          <h3>Room</h3>
+          <label class="opt" id="controlToggle" title="Friends may pause, seek and change the speed for everyone."><span>Friends can control playback</span><input type="checkbox" id="guestControl" checked /></label>
+          <label class="opt" title="Friends who don't have the file can watch it straight from your PC. It uses your upload speed, one copy per friend."><span>Friends can stream my file</span><input type="checkbox" id="streamHost" checked /></label>
+        </div>
+        <p id="controlInfo" class="muted small hidden"></p>
+        <h3>Playback</h3>
+        <label class="opt" title="Only for YouTube and other web links. Your own setting."><span>Web video quality</span>
+          <select id="quality">
+            <option value="0">Best available</option>
+            <option value="2160">2160p (4K)</option>
+            <option value="1440">1440p</option>
+            <option value="1080" selected>1080p</option>
+            <option value="720">720p</option>
+            <option value="480">480p</option>
+            <option value="360">360p</option>
+          </select>
+        </label>
+        <p id="qualityNow" class="muted small hidden"></p>
+        <h3>Camera and microphone</h3>
+        <div id="callDevices" class="hidden">
+          <label class="muted">Microphone <select id="callMicSel"></select></label>
+          <label class="muted">Camera <select id="callCamSel"></select></label>
+        </div>
+        <p id="devicesHint" class="muted small">Join the video chat to choose devices.</p>
+        <h3>Helper tools</h3>
+        <div class="row"><button id="toolsBtn" class="secondary" title="Install or update mpv, yt-dlp and Deno">Install or update</button></div>
       </section>
 
       <section id="callCard" class="hidden">
-        <div class="callhead">
-          <h3>Video chat</h3>
-          <div id="layoutBtns" role="group" aria-label="Video chat layout">
-            <button class="secondary small" data-layout="stack" title="One face above the other">Stack</button>
-            <button class="secondary small" data-layout="speaker" title="Whoever talks gets the big picture">Speaker</button>
-            <button class="secondary small" data-layout="grid" title="Two columns">Grid</button>
-          </div>
+        <div id="layoutBtns" class="hidden">
+          <button data-layout="stack">Stack</button>
+          <button data-layout="speaker">Speaker</button>
+          <button data-layout="grid">Grid</button>
         </div>
-        <p id="callCount" class="muted">Nobody is in the video chat yet.</p>
+        <p id="callCount" class="muted small hidden"></p>
         <div id="tiles" class="layout-stack"></div>
         <div class="row callbar">
-          <button id="callJoin">Join video chat</button>
+          <button id="callJoin" class="secondary" title="Camera and mic start only when you join. Use headphones.">Join video chat</button>
           <button id="callMic" class="secondary hidden">Mute</button>
           <button id="callCam" class="secondary hidden">Camera off</button>
+          <button id="layoutCycle" class="secondary hidden" title="Change how the faces are arranged">Layout</button>
           <button id="callLeave" class="secondary hidden">Leave</button>
         </div>
-        <details id="callDevices" class="hidden">
-          <summary class="muted">Devices</summary>
-          <label class="muted">Microphone <select id="callMicSel"></select></label>
-          <label class="muted">Camera <select id="callCamSel"></select></label>
-        </details>
-        <p class="muted small" id="callHint">Camera and mic start only when you join. Use headphones.</p>
       </section>
 
       <section id="chatCard" class="hidden">
-        <h3>Chat</h3>
         <div id="messages"></div>
         <div class="row">
           <input id="chatInput" placeholder="Say something…" maxlength="500" />
-          <button id="send">Send</button>
+          <button id="send" class="secondary">Send</button>
         </div>
       </section>
     </aside>

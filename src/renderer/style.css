@@ -34,7 +34,8 @@ body.collapsed #resizer { display: none; }
 body.collapsed #side { width: 40px; padding: 8px 4px; }
 body.collapsed #side > *:not(#rail) { display: none !important; }
 #toolsCard { max-height: 45%; overflow-y: auto; }
-#room { max-height: 42%; overflow-y: auto; }
+#room > * { margin-top: 8px; margin-bottom: 0; }
+#room > .hidden { display: none; }
 
 header { display: flex; align-items: center; gap: 8px; }
 header .chip { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -93,6 +94,7 @@ progress { width: 100%; height: 8px; margin-top: 4px; }
 /* ---- video chat: faces on top, chat below; the layout buttons change how the faces are arranged ---- */
 #callCard { display: flex; flex-direction: column; min-height: 0; }
 #callCard:has(#tiles:not(:empty)) { flex: 1 1 70%; }
+#callCard .row { margin-top: 0; }
 .callhead { display: flex; align-items: center; justify-content: space-between; }
 .callhead h3 { margin: 4px 0; }
 #layoutBtns { display: flex; gap: 4px; }
@@ -131,3 +133,31 @@ progress { width: 100%; height: 8px; margin-top: 4px; }
 #messages { flex: 1; min-height: 0; overflow-y: auto; background: #110e1d; border-radius: 6px; padding: 8px; word-break: break-word; }
 #messages .sys { color: #aba3c4; font-style: italic; }
 #messages b { color: #ffb547; }
+
+/* ---- the video picker: a card in the middle before anything plays, part of the sidebar after ---- */
+#pickerCard h2 { text-align: center; font-size: 19px; }
+#pickerCard p { text-align: center; margin: 0 0 10px; word-break: break-word; }
+#mediaPicker > button, #streamRow > button { width: 100%; }
+#pickerCard #mediaPicker > button { padding: 12px; }
+#pickerStream .row { margin-top: 8px; }
+#mediaActions { margin-top: 8px; }
+#mediaActions button { flex: 1; }
+/* ---- invitation ---- */
+#invite { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #1e1838; border-radius: 10px; padding: 8px 8px 8px 12px; }
+#invite .code { font-size: 24px; background: none; padding: 0; }
+body.has-media #invite { padding: 4px 4px 4px 10px; }
+body.has-media #invite .code { font-size: 16px; }
+body.has-media #invite button { padding: 4px 10px; }
+/* One bright button per screen: once a video plays, inviting is no longer the next step. */
+body.has-media #invite button, body.has-media #mediaPicker button { background: #342d57; }
+/* ---- header and settings ---- */
+header h1 { margin-right: auto; }
+header button.small { margin-left: 0; font-size: 15px; }
+body.settings #room, body.settings #callCard, body.settings #chatCard { display: none; }
+#settings { flex: 1 1 auto !important; min-height: 0; overflow-y: auto; }
+#settings h2 { margin: 0; }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; }
+.opt select { width: auto; margin: 0; }
+.opt input[type="checkbox"] { margin: 0; width: 18px; height: 18px; }
+#callDevices:not(.hidden) + #devicesHint { display: none; }
+.row.hidden { display: none; }

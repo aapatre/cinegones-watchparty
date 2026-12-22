@@ -49,19 +49,19 @@ builds `dist\CineGones-<version>-Setup.exe`. Send that one file to your friends:
 - **Guests:** enter a name and the code, click *Join*. If the host opened a local file, open **your own copy of the same file**; the app warns if size or duration differ. URLs load automatically.
 - Pause, seek and speed changes on the host's mpv window are mirrored to everyone. Guests are corrected every 2 s: small drift is fixed by nudging playback speed +/-5%, drift over 2 s by seeking.
 - **Shared control:** by default **everyone** can pause, resume, seek and change the speed with mpv's own controls and keys; the whole room follows, and the chat shows who did what ("Bea paused the video"). The host can switch this off with the *Let everyone control playback* checkbox, after which only the host's player steers the room and guests are put back in sync. Volume, subtitles and audio tracks always stay personal.
-- **Video quality** (YouTube and other web links): everyone picks their own in the sidebar, from 360p up to 2160p or *Best available*; the default is **1080p**. If the exact height isn't offered, the next lower one is used. It's personal: your choice is remembered on your PC and never changes anyone else's picture. Changing it mid-video reloads your own player at the same spot (the sidebar shows what you're actually playing). If the *host* changes quality, the room pauses at that spot until they press play. Up to 1080p the app asks for H.264 (decodes on any GPU); above that it prefers VP9 over AV1, which is slow to decode on many PCs.
-- **Sync now** (guests, in the sidebar): jump to exactly where the host is, right away, instead of waiting for the next 2 s update. It also un-pauses you if you paused locally, and re-sends the host's link if you missed it.
+- **Video quality** (YouTube and other web links): everyone picks their own in Settings (the gear icon), from 360p up to 2160p or *Best available*; the default is **1080p**. If the exact height isn't offered, the next lower one is used. It's personal: your choice is remembered on your PC and never changes anyone else's picture. Changing it mid-video reloads your own player at the same spot (the sidebar shows what you're actually playing). If the *host* changes quality, the room pauses at that spot until they press play. Up to 1080p the app asks for H.264 (decodes on any GPU); above that it prefers VP9 over AV1, which is slow to decode on many PCs.
+- **Sync now** (guests; the button appears only when you have stayed out of step): jump to exactly where the host is, right away, instead of waiting for the next 2 s update. It also un-pauses you if you paused locally, and re-sends the host's link if you missed it.
 
 ## Subtitles
 
 - Subtitles **inside** the video file (typical for MKV) always work: mpv lists every embedded track, and each person picks their own with mpv's controls or the `j` key (audio tracks: `#`). With *Watch the host's stream* they come along too, because the file is sent untouched.
-- Subtitles in a **separate file** (`.srt`, `.ass`, `.ssa`, `.vtt`, `.sub`, `.sup`): click **Subtitles…** in the sidebar (under *Video and settings*) and pick the file. It's added to your player and switched on.
-- **Share added subtitles with the room** (on by default) also sends a copy (files up to 150 KB, which covers normal subtitles) to everyone, who gets it as an extra track, switched on. Friends can untick **Load subtitles friends share** to ignore them. If a friend's video isn't open yet, it loads as soon as it is. The host keeps the latest shared subtitles and sends them to friends who join later. Larger files load for you only.
+- Subtitles in a **separate file** (`.srt`, `.ass`, `.ssa`, `.vtt`, `.sub`, `.sup`): once a video is open, click **Subtitles** in the sidebar and pick the file. It's added to your player and switched on.
+- **Share mine with the room** (in Settings, the gear icon; on by default) also sends a copy (files up to 150 KB, which covers normal subtitles) to everyone, who gets it as an extra track, switched on. Friends can untick **Load subtitles friends share** to ignore them. If a friend's video isn't open yet, it loads as soon as it is. The host keeps the latest shared subtitles and sends them to friends who join later. Larger files load for you only.
 - Subtitle choice and timing stay personal; only the file itself is shared. Sharing uses a single small message, so it costs nothing in Supabase limits.
 
 ## Streaming a file from the host
 
-If the host opens a file that friends don't have, they can **watch it straight from the host's PC**: a *Watch the host's stream* button appears in their sidebar (the host's *Let friends stream this file from me* checkbox is on by default; untick it to stop).
+If the host opens a file that friends don't have, they can **watch it straight from the host's PC**: a *Watch the host's stream* button appears in the middle of their window (the host's *Let friends stream this file from me* checkbox is on by default; untick it to stop).
 
 - The file travels **directly from the host's PC to each friend's PC** (WebRTC), **untouched**: friends see exactly the quality of the file. Nothing goes through Supabase, which only carries the small setup messages, so its bandwidth limits don't matter.
 - Friends play it in mpv like any local file, so seeking, subtitles, audio tracks and every codec work. mpv reads ahead into a big cache (up to ~400 MB) to ride out slow moments; the sidebar shows the current speed and how many seconds are buffered ahead.
@@ -90,10 +90,10 @@ Click **Join video chat** in the sidebar. Your camera and microphone start **onl
 
 ### Layouts and the sidebar
 
-- **Stack / Speaker / Grid** buttons sit next to *Video chat* in the sidebar. *Stack* puts faces one above the other (the default, like a Zoom call), *Speaker* shows whoever talks last as the big picture with the others small underneath, *Grid* uses two columns. Your pick is saved on your PC and never changes what friends see.
+- The **Layout** button (during a video chat) cycles through **Stack / Speaker / Grid**. *Stack* puts faces one above the other (the default, like a Zoom call), *Speaker* shows whoever talks last as the big picture with the others small underneath, *Grid* uses two columns. Your pick is saved on your PC and never changes what friends see.
 - **Resize the sidebar** by dragging its left edge (double-click the edge to reset). The movie area follows. The width is limited so the video always keeps room.
 - **Hide the sidebar** with the arrow button or **Ctrl+B**; a thin strip stays so you can bring it back, and the movie gets the whole window.
-- Tiles show names, with *(host)* and *(you)*. The room code, your role and *Sync now* share one row, and file/URL/quality settings fold away once the host has picked a video.
+- Tiles show names, with *(host)* and *(you)*. Before a video is open, the file and link picker sits in the middle of the window; afterwards it is behind *Change video*. Everything else is behind the gear icon.
 
 ## Possible future plans
 
@@ -105,12 +105,12 @@ Click **Join video chat** in the sidebar. Your camera and microphone start **onl
 
 ## Helper programs (mpv, yt-dlp, Deno)
 
-Everyone sets up their own PC. When something is missing, a **Set up CinéGones** card in the sidebar lists what is needed with real sizes and versions, and **nothing is downloaded until you click *Download and install*** (*Not now* is remembered; the *Tools* button reopens it any time).
+Everyone sets up their own PC. When something is missing, a **Set up CinéGones** card in the sidebar lists what is needed with real sizes and versions, and **nothing is downloaded until you click *Download and install*** (*Not now* is remembered; *Settings (gear icon) → Helper tools* reopens it any time).
 
 - **mpv** plays the videos. **yt-dlp** opens YouTube and other web links. **Deno** is the JavaScript runtime yt-dlp needs to read YouTube. Only mpv is needed for local files.
 - Files go to `%LOCALAPPDATA%\WatchParty\tools`: no administrator rights, nothing added to your system PATH. Your own installs are used when found (an mpv path in `config.json` wins, then CinéGones's copy, then PATH and the usual folders).
 - Downloads come **only from the projects' official GitHub releases** (mpv: the Windows builds mpv.io links to, `shinchiro/mpv-winbuild-cmake`; `yt-dlp/yt-dlp`; `denoland/deno`). Any other host, or a redirect away from GitHub, is refused. Every file is checked against the SHA-256 GitHub publishes for it before it is used, and a failed or tampered download never replaces a working install. After installing, each program is started once to prove it works.
-- CinéGones's own yt-dlp updates itself at most once a day (YouTube breaks old versions); *Tools -> Update* also updates mpv and Deno. A yt-dlp you installed yourself is never touched.
+- CinéGones's own yt-dlp updates itself at most once a day (YouTube breaks old versions); *Settings → Helper tools → Update* also updates mpv and Deno. A yt-dlp you installed yourself is never touched.
 - Windows only for now. On other systems the card explains what to install with your package manager.
 - Tests/CI: set `WATCHPARTY_TOOLS_DIR` to use another folder, and `WATCHPARTY_MANAGED_ONLY=1` to ignore tools installed elsewhere (simulates a fresh PC).
 
