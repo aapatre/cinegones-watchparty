@@ -82,7 +82,7 @@ test('getPlans reports failures per tool instead of failing everything', async (
 });
 
 // ---------- finding tools ----------
-test('lookup order: config path, then WatchParty copy, then PATH; test switch ignores the rest', () => {
+test('lookup order: config path, then CinéGones copy, then PATH; test switch ignores the rest', () => {
   const dir = tmpDir(), sys = tmpDir();
   try {
     // Point every well-known location at an empty temp folder so the real PC cannot leak in.
@@ -300,7 +300,7 @@ test('yt-dlp auto-update: only our own copy, at most once a day', async () => {
     let calls = 0;
     const update = async () => { calls++; return { ok: true, version: '2' }; };
     assert.equal(await tools.maybeAutoUpdateYtdlp({ env, update }), null, 'not installed by us: leave it alone');
-    assert.deepEqual(await tools.updateYtdlp({ env }), { ok: false, skipped: true, message: 'yt-dlp was not installed by WatchParty' });
+    assert.deepEqual(await tools.updateYtdlp({ env }), { ok: false, skipped: true, message: 'yt-dlp was not installed by CinéGones' });
     fs.mkdirSync(path.join(dir, 'bin'));
     fs.writeFileSync(path.join(dir, 'bin', 'yt-dlp.exe'), 'x');
     const day = 24 * 3600 * 1000;

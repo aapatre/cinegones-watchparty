@@ -91,7 +91,7 @@ class MpvController extends EventEmitter {
       '--keep-open=yes',
       '--pause',
       '--hwdec=auto-safe',
-      '--title=WatchParty - ${media-title}',
+      '--title=CinéGones - ${media-title}',
       // mpv's own on-screen controls: stay visible a bit longer after the mouse stops, and
       // skip the minimize/close buttons (the host window owns those).
       '--script-opts=osc-hidetimeout=2500,osc-windowcontrols=no',

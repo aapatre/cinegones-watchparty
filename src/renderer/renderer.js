@@ -539,7 +539,7 @@
 
   function toolInfo(t) {
     if (t.found) {
-      const how = t.source === 'managed' ? 'Installed by WatchParty' + (t.version ? ` (${t.version})` : '')
+      const how = t.source === 'managed' ? 'Installed by CinéGones' + (t.version ? ` (${t.version})` : '')
         : t.source === 'config' ? 'Found (the path in your config)' : 'Found on this PC';
       return { text: how, cls: 'ok' };
     }
@@ -571,10 +571,10 @@
     const missing = s.tools.filter((t) => !t.found);
     const managed = s.tools.filter((t) => t.source === 'managed');
     $('toolsIntro').textContent = !s.supported
-      ? 'Install mpv, yt-dlp and Deno with your system\'s package manager, then restart WatchParty.'
+      ? 'Install mpv, yt-dlp and Deno with your system\'s package manager, then restart CinéGones.'
       : missing.length
-        ? 'WatchParty needs a few free helper programs. With your OK, it downloads the ones that are not installed yet.'
-        : 'Everything WatchParty needs is installed.';
+        ? 'CinéGones needs a few free helper programs. With your OK, it downloads the ones that are not installed yet.'
+        : 'Everything CinéGones needs is installed.';
     $('toolsNote').textContent = s.supported
       ? `Downloaded only from the projects' official GitHub releases into ${s.dir}. No administrator rights needed, and each file is checked against its published SHA-256 before it is used.`
       : '';

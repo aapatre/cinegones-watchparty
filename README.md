@@ -1,4 +1,4 @@
-# WatchParty
+# CinéGones
 
 Watch videos in sync with friends. Playback runs in **mpv** (plays any codec: MKV, x265/HEVC, AV1, DTS, ASS subtitles, YouTube via yt-dlp). Sync, chat and presence run over **Supabase Realtime**. The host's player is the source of truth; guests follow it.
 
@@ -19,13 +19,13 @@ No database tables are needed: rooms are Realtime Broadcast/Presence channels na
 npm run dist
 ```
 
-builds `dist\WatchParty-<version>-Setup.exe`. Send that one file to your friends: they double-click it, WatchParty installs for them (no admin rights needed, no Node, no Git, no setup) and starts. On first launch it offers to download mpv, yt-dlp and Deno (see below).
+builds `dist\CineGones-<version>-Setup.exe`. Send that one file to your friends: they double-click it, CinéGones installs for them (no admin rights needed, no Node, no Git, no setup) and starts. On first launch it offers to download mpv, yt-dlp and Deno (see below).
 
 - **Your Supabase settings are baked in.** The build reads your local `config.json`, checks it, and packs **only** the project URL, the publishable key and any relay servers into the installer (`build/baked-config.json`, git-ignored). Nothing secret goes into the repository, and your own `mpvPath` stays on your PC. The build **refuses a secret / service_role key**, and the app refuses to start with one.
 - The publishable key is built to be public (it is what any app ships), but anyone who gets the installer can read it, so only send the installer to people you trust, and don't upload it to a public page unless you accept that. Its power is limited to what your Supabase project allows; you can rotate the key in Supabase any time and rebuild. Relay (TURN) credentials, if you added any, are inside the installer too.
 - Friends can override a single setting (for example add a relay server) with a `config.json` in `%APPDATA%\watchparty`.
-- **Windows warns "unknown publisher"** because the installer isn't code-signed (a certificate costs money). Click *More info*, then *Run anyway*. Friends update by installing a newer `WatchParty-<version>-Setup.exe` over the old one; bump `version` in `package.json` first.
-- **Antivirus and firewalls:** unsigned installers are a common false positive. Some antivirus programs (Bitdefender did this on the build PC) block or delete a freshly built unsigned `.exe`, or refuse the new program's first internet connection. If the build fails with "Can't open output file", or a file in `dist` disappears, add the project folder to the antivirus exclusions (or restore the file from quarantine). If a friend's copy says "Connection problem", it's almost always a firewall/antivirus prompt that has to be allowed: *WatchParty* needs internet access (Supabase, plus direct connections for video chat and streaming).
+- **Windows warns "unknown publisher"** because the installer isn't code-signed (a certificate costs money). Click *More info*, then *Run anyway*. Friends update by installing a newer `CineGones-<version>-Setup.exe` over the old one; bump `version` in `package.json` first.
+- **Antivirus and firewalls:** unsigned installers are a common false positive. Some antivirus programs (Bitdefender did this on the build PC) block or delete a freshly built unsigned `.exe`, or refuse the new program's first internet connection. If the build fails with "Can't open output file", or a file in `dist` disappears, add the project folder to the antivirus exclusions (or restore the file from quarantine). If a friend's copy says "Connection problem", it's almost always a firewall/antivirus prompt that has to be allowed: *CinéGones* needs internet access (Supabase, plus direct connections for video chat and streaming).
 - **Code signing** is the real fix for antivirus false positives and the "unknown publisher" warning. The build already signs automatically when a certificate is available; set these before `npm run dist` and nothing else changes:
 
   ```powershell
@@ -37,10 +37,10 @@ builds `dist\WatchParty-<version>-Setup.exe`. Send that one file to your friends
   Where to get one: **SignPath Foundation** gives free certificates to open-source projects (this repo is public, so it may qualify; their CI-based flow is different from the two lines above), **Azure Trusted Signing** is the cheapest paid route (about $10 a month, needs a verified identity), and a classic OV/EV certificate from a certificate authority also works. Keep the certificate and its password out of the repository. A brand-new certificate still has to build reputation with SmartScreen; EV certificates skip that wait.
 - **Free signing through SignPath Foundation (planned).** `.github/workflows/release.yml` builds the installer on GitHub's runners and submits it to SignPath. It does nothing until these are done:
   1. Apply at signpath.org (Foundation, for open source). As I understand their rules, the project needs an OSI-approved license (this repo has none yet; the project owner must choose one), a public repo, a code-signing policy page, and two-factor sign-in for everyone with access. Check their current requirements before applying.
-  2. After approval, add the repository variable `SIGNPATH_ORGANIZATION_ID` and the secret `SIGNPATH_API_TOKEN`, and match the project and policy names in the workflow (`watchparty`, `release-signing`).
+  2. After approval, add the repository variable `SIGNPATH_ORGANIZATION_ID` and the secret `SIGNPATH_API_TOKEN`, and match the project and policy names in the workflow (`cinegones`, `release-signing`).
   3. The signed public build has **no Supabase project inside it** (`WP_GENERIC_BUILD=1`), so the app needs a first-run settings screen first (not built yet).
   Friends' private installer, with your project baked in, stays a local `npm run dist` and can't be signed this way.
-- **If an antivirus quarantines `koffi`** (the small library that attaches mpv's window inside the app), the app still works: the video just opens in its own window and a note in the chat says why. Restoring the file and excluding WatchParty's folder brings the attached window back.
+- **If an antivirus quarantines `koffi`** (the small library that attaches mpv's window inside the app), the app still works: the video just opens in its own window and a note in the chat says why. Restoring the file and excluding CinéGones's folder brings the attached window back.
 - `npm run dist:dir` builds the unpacked app only (faster, for testing, in `dist\win-unpacked`).
 
 ## Using it
@@ -86,7 +86,7 @@ Click **Join video chat** in the sidebar. Your camera and microphone start **onl
   ```
 
   Only `stun:`, `turn:` and `turns:` addresses are accepted. Never put these credentials in a file that is committed.
-- Only WatchParty's own page can use the camera and microphone; every other permission request is refused.
+- Only CinéGones's own page can use the camera and microphone; every other permission request is refused.
 
 ### Layouts and the sidebar
 
@@ -105,12 +105,12 @@ Click **Join video chat** in the sidebar. Your camera and microphone start **onl
 
 ## Helper programs (mpv, yt-dlp, Deno)
 
-Everyone sets up their own PC. When something is missing, a **Set up WatchParty** card in the sidebar lists what is needed with real sizes and versions, and **nothing is downloaded until you click *Download and install*** (*Not now* is remembered; the *Tools* button reopens it any time).
+Everyone sets up their own PC. When something is missing, a **Set up CinéGones** card in the sidebar lists what is needed with real sizes and versions, and **nothing is downloaded until you click *Download and install*** (*Not now* is remembered; the *Tools* button reopens it any time).
 
 - **mpv** plays the videos. **yt-dlp** opens YouTube and other web links. **Deno** is the JavaScript runtime yt-dlp needs to read YouTube. Only mpv is needed for local files.
-- Files go to `%LOCALAPPDATA%\WatchParty\tools`: no administrator rights, nothing added to your system PATH. Your own installs are used when found (an mpv path in `config.json` wins, then WatchParty's copy, then PATH and the usual folders).
+- Files go to `%LOCALAPPDATA%\WatchParty\tools`: no administrator rights, nothing added to your system PATH. Your own installs are used when found (an mpv path in `config.json` wins, then CinéGones's copy, then PATH and the usual folders).
 - Downloads come **only from the projects' official GitHub releases** (mpv: the Windows builds mpv.io links to, `shinchiro/mpv-winbuild-cmake`; `yt-dlp/yt-dlp`; `denoland/deno`). Any other host, or a redirect away from GitHub, is refused. Every file is checked against the SHA-256 GitHub publishes for it before it is used, and a failed or tampered download never replaces a working install. After installing, each program is started once to prove it works.
-- WatchParty's own yt-dlp updates itself at most once a day (YouTube breaks old versions); *Tools -> Update* also updates mpv and Deno. A yt-dlp you installed yourself is never touched.
+- CinéGones's own yt-dlp updates itself at most once a day (YouTube breaks old versions); *Tools -> Update* also updates mpv and Deno. A yt-dlp you installed yourself is never touched.
 - Windows only for now. On other systems the card explains what to install with your package manager.
 - Tests/CI: set `WATCHPARTY_TOOLS_DIR` to use another folder, and `WATCHPARTY_MANAGED_ONLY=1` to ignore tools installed elsewhere (simulates a fresh PC).
 

@@ -35,7 +35,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: installer-unsigned
-          path: dist/WatchParty-*-Setup.exe
+          path: dist/CineGones-*-Setup.exe
 
   sign:
     needs: build
@@ -45,7 +45,7 @@ jobs:
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: watchparty
+          project-slug: cinegones
           signing-policy-slug: release-signing
           github-artifact-id: ${{ needs.build.outputs.artifact-id }}
           wait-for-completion: true

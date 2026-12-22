@@ -1,8 +1,8 @@
 {
   "name": "watchparty",
-  "version": "0.1.1",
-  "description": "Watch party app: synced mpv playback, chat, video chat and file streaming over Supabase Realtime and WebRTC",
-  "author": "WatchParty",
+  "version": "0.1.2",
+  "description": "CinéGones, a watch party app: synced mpv playback, chat, video chat and file streaming over Supabase Realtime and WebRTC",
+  "author": "CinéGones",
   "main": "src/main/main.js",
   "private": true,
   "scripts": {
@@ -22,8 +22,8 @@
   },
   "build": {
     "appId": "io.github.aapatre.watchparty",
-    "productName": "WatchParty",
-    "copyright": "WatchParty",
+    "productName": "CineGones",
+    "copyright": "CinéGones",
     "directories": { "output": "dist", "buildResources": "build" },
     "files": ["src/**/*", "package.json"],
     "extraResources": [{ "from": "build/baked-config.json", "to": "config.json" }],
@@ -37,7 +37,9 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": false,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "WatchParty-${version}-Setup.exe"
+      "artifactName": "CineGones-${version}-Setup.exe",
+      "shortcutName": "CinéGones",
+      "uninstallDisplayName": "CinéGones ${version}"
     }
   }
 }

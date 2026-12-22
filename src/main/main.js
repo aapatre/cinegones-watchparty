@@ -49,7 +49,7 @@ function readConfig() {
   if (!cfg) {
     return {
       error: app.isPackaged
-        ? 'This copy of WatchParty has no server settings built in. Ask for a newer installer.'
+        ? 'This copy of CinéGones has no server settings built in. Ask for a newer installer.'
         : `Could not read config.json (copy config.example.json and fill it in): ${readError && readError.message}`,
     };
   }
@@ -124,7 +124,7 @@ function getMpv() {
   const cfg = readConfig();
   const found = tools.resolveAll(toolsConfig());
   mpv = new MpvController({
-    // Your own mpv (config / MPV_PATH), else WatchParty's installed copy, else one on this PC.
+    // Your own mpv (config / MPV_PATH), else CinéGones's installed copy, else one on this PC.
     mpvPath: found.mpv.found ? found.mpv.path : process.env.MPV_PATH || cfg.mpvPath || 'mpv',
     env: tools.buildEnv(found), // so mpv finds yt-dlp and yt-dlp finds Deno, wherever they are
     logFile: MPV_LOG(),
@@ -201,7 +201,7 @@ function createWindow() {
     height: 760,
     minWidth: 760,
     minHeight: 480,
-    title: 'WatchParty',
+    title: 'CinéGones',
     backgroundColor: '#111318',
     show: false, // shown on ready-to-show to avoid a white flash
     webPreferences: {
@@ -515,7 +515,7 @@ ipcMain.handle('tools:update-ytdlp', () => tools.updateYtdlp());
 app.whenReady().then(() => {
   setupPermissions();
   createWindow();
-  // Keep WatchParty's own yt-dlp current (YouTube breaks old versions); quietly, once a day.
+  // Keep CinéGones's own yt-dlp current (YouTube breaks old versions); quietly, once a day.
   setTimeout(() => {
     tools
       .maybeAutoUpdateYtdlp()

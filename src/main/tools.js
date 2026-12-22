@@ -1,5 +1,5 @@
 'use strict';
-// Finds, downloads and installs the helper programs WatchParty needs:
+// Finds, downloads and installs the helper programs CinéGones needs:
 //   mpv    - plays the videos (any codec)
 //   yt-dlp - lets mpv open YouTube and other web links
 //   Deno   - the JavaScript runtime yt-dlp needs to read YouTube
@@ -55,7 +55,7 @@ function toolsDir(env = process.env) {
   return env.WATCHPARTY_TOOLS_DIR || path.join(env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'WatchParty', 'tools');
 }
 
-// Test switch: look only in WatchParty's own folder, as on a PC that has none of the tools.
+// Test switch: look only in CinéGones's own folder, as on a PC that has none of the tools.
 const managedOnly = (env = process.env) => env.WATCHPARTY_MANAGED_ONLY === '1';
 
 function managedPath(id, dir) {
@@ -174,7 +174,7 @@ function isAllowedUrl(u) {
   return h === 'api.github.com' || h === 'github.com' || h.endsWith('.githubusercontent.com');
 }
 
-const HEADERS = { 'User-Agent': 'WatchParty', Accept: 'application/vnd.github+json' };
+const HEADERS = { 'User-Agent': 'CineGones', Accept: 'application/vnd.github+json' };
 
 async function fetchJson(url, ctx) {
   const { fetchFn = fetch, isAllowed = isAllowedUrl, signal } = ctx;
@@ -187,7 +187,7 @@ async function fetchJson(url, ctx) {
 async function fetchText(url, ctx) {
   const { fetchFn = fetch, isAllowed = isAllowedUrl, signal } = ctx;
   if (!isAllowed(url)) throw new Error('Blocked: not an official download address');
-  const res = await fetchFn(url, { headers: { 'User-Agent': 'WatchParty' }, signal });
+  const res = await fetchFn(url, { headers: { 'User-Agent': 'CineGones' }, signal });
   if (!res.ok) throw new Error(`Could not read the checksum file (${res.status})`);
   if (!isAllowed(res.url || url)) throw new Error('Blocked: redirected away from the official host');
   return res.text();
@@ -236,7 +236,7 @@ async function download(url, dest, { sha256, onProgress = () => {}, ...ctx }) {
   const { fetchFn = fetch, isAllowed = isAllowedUrl, signal } = ctx;
   if (!sha256) throw new Error('Refusing to download without a checksum');
   if (!isAllowed(url)) throw new Error('Blocked: not an official download address');
-  const res = await fetchFn(url, { headers: { 'User-Agent': 'WatchParty' }, signal, redirect: 'follow' });
+  const res = await fetchFn(url, { headers: { 'User-Agent': 'CineGones' }, signal, redirect: 'follow' });
   if (!res.ok) throw new Error(`Download failed (${res.status})`);
   if (!isAllowed(res.url || url)) throw new Error('Blocked: redirected away from the official host');
   const total = Number(res.headers.get('content-length')) || 0;
@@ -410,12 +410,12 @@ async function installMany(ids, ctx = {}) {
 }
 
 // ---------- keeping yt-dlp current ----------
-// YouTube changes often and breaks old yt-dlp versions, so WatchParty's own copy updates itself
+// YouTube changes often and breaks old yt-dlp versions, so CinéGones's own copy updates itself
 // (at most once a day, and on demand). A yt-dlp you installed yourself is left alone.
 function updateYtdlp({ env = process.env, run = execFile } = {}) {
   const dir = toolsDir(env);
   const exe = managedPath('ytdlp', dir);
-  if (!isFile(exe)) return Promise.resolve({ ok: false, skipped: true, message: 'yt-dlp was not installed by WatchParty' });
+  if (!isFile(exe)) return Promise.resolve({ ok: false, skipped: true, message: 'yt-dlp was not installed by CinéGones' });
   return new Promise((resolve) => {
     run(exe, ['-U'], { windowsHide: true, timeout: 120000 }, (err, stdout, stderr) => {
       const output = `${stdout || ''}${stderr || ''}`.trim();
