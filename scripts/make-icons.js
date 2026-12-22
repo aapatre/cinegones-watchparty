@@ -47,7 +47,9 @@ app.whenReady().then(async () => {
   };
   const images = [];
   for (const size of ICO_SIZES) images.push({ size, png: await draw(size) });
-  fs.writeFileSync(path.join(root, 'build', 'icon.ico'), toIco(images));
+  const ico = toIco(images);
+  fs.writeFileSync(path.join(root, 'build', 'icon.ico'), ico); // the .exe and installer
+  fs.writeFileSync(path.join(root, 'src', 'renderer', 'icon.ico'), ico); // the running window
   fs.writeFileSync(path.join(root, 'build', 'icon.png'), await draw(512));
   console.log('icons written');
   app.exit(0);

@@ -202,6 +202,7 @@ function createWindow() {
     minWidth: 760,
     minHeight: 480,
     title: 'CinéGones',
+    icon: path.join(__dirname, '..', 'renderer', 'icon.ico'), // title bar and taskbar
     backgroundColor: '#13101f',
     show: false, // shown on ready-to-show to avoid a white flash
     webPreferences: {
@@ -513,6 +514,8 @@ ipcMain.handle('tools:cancel', () => {
 ipcMain.handle('tools:update-ytdlp', () => tools.updateYtdlp());
 
 app.whenReady().then(() => {
+  // Lets Windows group the taskbar button with our shortcut and use our icon (same as appId).
+  app.setAppUserModelId('io.github.aapatre.watchparty');
   setupPermissions();
   createWindow();
   // Keep CinéGones's own yt-dlp current (YouTube breaks old versions); quietly, once a day.
