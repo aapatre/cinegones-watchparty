@@ -1,4 +1,4 @@
-# CinéGones
+# <img src="docs/wordmark.svg" alt="CinéGones" width="420">
 
 Watch videos in sync with friends. Playback runs in **mpv** (plays any codec: MKV, x265/HEVC, AV1, DTS, ASS subtitles, YouTube via yt-dlp). Sync, chat and presence run over **Supabase Realtime**. The host's player is the source of truth; guests follow it.
 
