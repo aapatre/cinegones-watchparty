@@ -772,6 +772,8 @@
       showMedia(hostMedia.kind === 'file' ? hostMedia.name : hostMedia.url, hostMedia.kind === 'url');
       // Files announce once mpv reports their duration; URLs (maybe live) announce straight away.
       if (hostMedia.kind === 'url') setTimeout(announceMedia, 1500);
+      // Start playing straight away. Guests copy the host's play / pause state, so they follow.
+      await window.api.mpvSet('pause', false);
     } else {
       showMedia(localFile ? localFile.name : target, /^https?:\/\//i.test(target));
       checkFileMatch();
@@ -912,6 +914,10 @@
   function showSettings(on) {
     document.body.classList.toggle('settings', on);
     $('settings').classList.toggle('hidden', !on);
+    // While Settings is open the gear becomes a cross: the way back to chat and video.
+    $('settingsBtn').textContent = on ? '✕' : '⚙';
+    $('settingsBtn').title = on ? 'Close settings and go back' : 'Settings';
+    $('settingsBtn').setAttribute('aria-label', $('settingsBtn').title);
     $('settingsBtn').setAttribute('aria-pressed', String(on));
   }
   $('settingsBtn').addEventListener('click', () => showSettings(!document.body.classList.contains('settings')));
