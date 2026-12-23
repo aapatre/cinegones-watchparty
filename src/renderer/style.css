@@ -161,3 +161,15 @@ body.settings #room, body.settings #callCard, body.settings #chatCard { display:
 .opt input[type="checkbox"] { margin: 0; width: 18px; height: 18px; }
 #callDevices:not(.hidden) + #devicesHint { display: none; }
 .row.hidden { display: none; }
+
+/* ---- first-run setup: the tools card covers the window until the helpers are installed ---- */
+body.setup #side > #toolsCard, body.setup.collapsed #side > #toolsCard {
+  display: flex !important; flex-direction: column; justify-content: safe center;
+  position: fixed; inset: 0; z-index: 10; max-height: none; overflow-y: auto;
+  border: 0; border-radius: 0; background: #13101f; padding: 24px;
+}
+body.setup #toolsCard > * { flex: none; width: min(520px, 100%); margin-inline: auto; }
+body.setup #toolsCard h2 { font-size: 22px; text-align: center; }
+body.setup #toolsCard .row { justify-content: center; }
+body.setup #toolsInstall { padding: 12px 20px; }
+button:disabled:hover { background: #342d57; }

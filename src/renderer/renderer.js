@@ -566,7 +566,6 @@
   // ---------- helper programs: mpv, yt-dlp, Deno ----------
   // Nothing is downloaded until the user clicks "Download and install". Downloads are handled
   // (and checked) by the main process; this only asks, shows progress and reports.
-  const TOOLS_ASKED_KEY = 'wp.toolsAsked';
   const tl = { status: null, plans: {}, busy: false };
   const mb = (n) => (n / 1048576).toFixed(n >= 1e8 ? 0 : 1) + ' MB';
 
@@ -614,7 +613,19 @@
     $('toolsInstall').classList.toggle('hidden', !s.supported || !missing.length);
     $('toolsInstall').disabled = tl.busy;
     $('toolsUpdate').classList.toggle('hidden', !s.supported || !managed.length || tl.busy);
-    $('toolsLater').textContent = tl.busy ? 'Cancel' : missing.length ? 'Not now' : 'Close';
+    // Setup screen: while a helper is missing, this card covers the window and no room can be
+    // opened. If a download fails but the player itself is there, offer to carry on without links.
+    const gate = s.supported && missing.length > 0 && !tl.skipped;
+    if (gate) {
+      $('toolsCard').classList.remove('hidden');
+      document.body.classList.add('setup');
+    }
+    $('create').disabled = gate;
+    $('join').disabled = gate;
+    const canSkip = gate && tl.failed && !missing.some((t) => t.id === 'mpv');
+    $('toolsLater').textContent = tl.busy ? 'Cancel' : canSkip ? 'Continue without web links' : 'Close';
+    $('toolsLater').classList.toggle('hidden', gate && !tl.busy && !canSkip);
+    $('toolsInstall').textContent = tl.failed ? 'Try again' : 'Download and install';
   }
 
   function toolsMessage(text) {
@@ -643,6 +654,7 @@
 
   function closeTools() {
     $('toolsCard').classList.add('hidden');
+    document.body.classList.remove('setup');
   }
 
   window.api.onTools((ev) => {
@@ -673,16 +685,19 @@
 
   async function runInstall(ids) {
     tl.busy = true;
+    tl.failed = false;
     renderTools();
     toolsMessage('');
     const res = await window.api.toolsInstall(ids);
     tl.busy = false;
     if (!res.results) {
+      tl.failed = true;
       await refreshTools();
       return toolsMessage(res.error || 'Could not install.');
     }
     tl.status = { ...tl.status, tools: res.tools };
     const failed = res.results.filter((r) => !r.ok);
+    tl.failed = failed.length > 0;
     // Keep the per-tool outcome visible: re-render, then restore the failure texts.
     renderTools();
     for (const r of failed) {
@@ -721,7 +736,10 @@
 
   $('toolsLater').addEventListener('click', () => {
     if (tl.busy) return window.api.toolsCancel();
-    localStorage.setItem(TOOLS_ASKED_KEY, '1');
+    if (document.body.classList.contains('setup')) {
+      tl.skipped = true; // only for this run: the setup screen returns next time
+      renderTools();
+    }
     closeTools();
   });
 
@@ -730,12 +748,9 @@
     else closeTools();
   });
 
-  // First run: ask (once for web-link tools, every launch while mpv itself is missing).
+  // Every launch: if anything is missing, show the setup screen before a room can be opened.
   refreshTools().then((s) => {
-    if (!s.supported) return;
-    const mpvMissing = s.tools.some((t) => t.id === 'mpv' && !t.found);
-    const webMissing = s.tools.some((t) => t.id !== 'mpv' && !t.found);
-    if (mpvMissing || (webMissing && !localStorage.getItem(TOOLS_ASKED_KEY))) openTools();
+    if (s.supported && s.tools.some((t) => !t.found)) openTools();
   });
 
   // ---------- opening media ----------

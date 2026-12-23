@@ -105,7 +105,7 @@ Click **Join video chat** in the sidebar. Your camera and microphone start **onl
 
 ## Helper programs (mpv, yt-dlp, Deno)
 
-Everyone sets up their own PC. When something is missing, a **Set up CinéGones** card in the sidebar lists what is needed with real sizes and versions, and **nothing is downloaded until you click *Download and install*** (*Not now* is remembered; *Settings (gear icon) → Helper tools* reopens it any time).
+Everyone sets up their own PC. When something is missing, a **Set up CinéGones** screen covers the window at every start and lists what is needed with real sizes and versions; *Create* and *Join* stay locked until it is installed, and **nothing is downloaded until you click *Download and install***. If a download fails but the player (mpv) is already there, you can continue without web links for that run. *Settings (gear icon) → Helper tools* opens the card any time.
 
 - **mpv** plays the videos. **yt-dlp** opens YouTube and other web links. **Deno** is the JavaScript runtime yt-dlp needs to read YouTube. Only mpv is needed for local files.
 - Files go to `%LOCALAPPDATA%\WatchParty\tools`: no administrator rights, nothing added to your system PATH. Your own installs are used when found (an mpv path in `config.json` wins, then CinéGones's copy, then PATH and the usual folders).
