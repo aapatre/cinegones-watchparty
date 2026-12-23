@@ -404,7 +404,7 @@ ipcMain.handle('stream:play', async (_e, info) => {
       mpvWin = null;
     }
     const missing = err.code === 'ENOENT';
-    return { ok: false, needTools: missing, error: missing ? 'mpv was not found. Click Tools in the sidebar to install it.' : err.message };
+    return { ok: false, needTools: missing, error: missing ? 'mpv was not found. Install it from Settings (gear icon) → Helper tools.' : err.message };
   }
 });
 
@@ -414,7 +414,7 @@ ipcMain.handle('mpv:load', async (_e, target) => {
   const bad = validateTarget(target);
   if (bad) return { ok: false, error: bad };
   if (/^https?:\/\//i.test(target) && !tools.findTool('ytdlp', { cfg: toolsConfig() }).found) {
-    return { ok: false, needTools: true, error: 'Web links need yt-dlp (and Deno for YouTube). Click Tools in the sidebar to install them.' };
+    return { ok: false, needTools: true, error: 'Web links need yt-dlp (and Deno for YouTube). Install them from Settings (gear icon) → Helper tools.' };
   }
   try {
     endStream(); // loading something else ends a stream from the host
@@ -433,10 +433,18 @@ ipcMain.handle('mpv:load', async (_e, target) => {
       ok: false,
       needTools: missing,
       error: missing
-        ? 'mpv was not found. Click Tools in the sidebar to install it (or set mpvPath in config.json).'
+        ? 'mpv was not found. Install it from Settings (gear icon) → Helper tools, or set mpvPath in config.json.'
         : err.message,
     };
   }
+});
+
+// A message on the video while it is being changed. Fixed texts only (show-text expands ${...}).
+const NOTICES = { host: 'Changing the video…', guest: 'The host is changing the video…' };
+ipcMain.on('mpv:notice', (_e, role) => {
+  if (!mpv || !mpv.running) return;
+  const text = Object.hasOwn(NOTICES, role) ? NOTICES[role] : '';
+  mpv.command('show-text', text, text ? 60000 : 1).catch(() => {});
 });
 
 function validSetting(name, value) {

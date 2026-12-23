@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('api', {
   copyText: (text) => ipcRenderer.send('clipboard:write', text),
   openFileDialog: () => ipcRenderer.invoke('dialog:openFile'),
   mpvLoad: (target) => ipcRenderer.invoke('mpv:load', target),
+  mpvNotice: (role) => ipcRenderer.send('mpv:notice', role),
   mpvSet: (name, value) => ipcRenderer.invoke('mpv:set', name, value),
   mpvSeek: (pos) => ipcRenderer.invoke('mpv:seek', pos),
   mpvQuality: (height) => ipcRenderer.invoke('mpv:quality', height),

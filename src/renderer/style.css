@@ -173,3 +173,8 @@ body.setup #toolsCard h2 { font-size: 22px; text-align: center; }
 body.setup #toolsCard .row { justify-content: center; }
 body.setup #toolsInstall { padding: 12px 20px; }
 button:disabled:hover { background: #342d57; }
+
+/* ---- "the video is changing" ---- */
+.notice { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: #342d57; color: #FFB547; }
+.notice::before { content: ''; flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

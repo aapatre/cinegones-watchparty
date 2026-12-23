@@ -60,6 +60,32 @@
       : label;
     updateMediaUi();
   }
+  // ---------- "the video is changing" ----------
+  // Switching takes a few seconds (longer for web links), so everyone is told straight away: a line
+  // in the sidebar and a message on the video itself, until the new video is actually playing.
+  const NOTICE_MAX_MS = 90000;
+  function showNotice(name) {
+    clearTimeout(st.changing && st.changing.timer);
+    st.changing = { name, expect: null, timer: setTimeout(clearNotice, NOTICE_MAX_MS) };
+    $('notice').textContent = st.isHost ? 'Changing the video…' : 'The host is changing the video…';
+    $('notice').classList.remove('hidden');
+    window.api.mpvNotice(st.isHost ? 'host' : 'guest');
+    updateMediaUi();
+  }
+  function clearNotice() {
+    if (!st.changing) return;
+    clearTimeout(st.changing.timer);
+    st.changing = null;
+    $('notice').classList.add('hidden');
+    window.api.mpvNotice(null);
+    updateMediaUi();
+  }
+  // The new video is being loaded: keep the notice until that one starts playing.
+  function noticeExpects(target) {
+    if (!st.changing) return;
+    st.changing.expect = target;
+    window.api.mpvNotice(st.isHost ? 'host' : 'guest'); // the player may only just have opened
+  }
   // Before a video is open, the picker is the big card in the middle of the window. Afterwards it
   // lives in the sidebar, behind "Change video". The elements move, so their handlers stay.
   function updateMediaUi() {
@@ -80,7 +106,7 @@
     $('openFile').textContent = st.isHost ? 'Choose a video file' : 'Open my copy of the file';
     $('openFile').classList.toggle('secondary', file && !!m.stream);
     $('mediaPicker').classList.toggle('hidden', !st.isHost && !file && !loaded);
-    $('pickerTitle').textContent = st.isHost ? 'What are we watching?' : file ? 'Movie time' : 'Waiting for the host to pick a video';
+    $('pickerTitle').textContent = st.isHost ? 'What are we watching?' : st.changing ? 'The host is changing the video…' : file ? 'Movie time' : 'Waiting for the host to pick a video';
     $('pickerHint').textContent = file ? `The host is playing "${m.name}" (${fmtSize(m.size)}).` : '';
     $('pickerHint').classList.toggle('hidden', !file);
   }
@@ -318,6 +344,13 @@
     updateControlUi();
   }
 
+  // The host is picking another video: sent before anything is loaded.
+  function onRemoteChanging(c) {
+    if (st.isHost || !c) return;
+    if (c.failed) return clearNotice();
+    showNotice(String(c.name || ''));
+  }
+
   async function onRemoteMedia(m) {
     if (st.isHost) return;
     st.remoteMedia = m;
@@ -325,13 +358,21 @@
       showMedia(m.url, true);
       if (st.local.path !== m.url) {
         st.playbackStarted = false; // loading resets the player; don't read that as a user action
+        if (!st.changing) showNotice(m.url);
+        noticeExpects(m.url);
+        await stopStream(); // a link replaces a stream from the host
         const res = await window.api.mpvLoad(m.url);
         if (!res.ok) {
           if (res.needTools) openTools();
           showWarning(res.error);
           st.mediaLabel = null;
+          clearNotice();
           updateMediaUi();
+        } else {
+          noticeExpects(m.url);
         }
+      } else if (st.changing && !st.changing.expect) {
+        clearNotice(); // already on that video
       }
     } else {
       $('mediaInfo').textContent = `Host is playing "${m.name}" (${fmtSize(m.size)}).`;
@@ -342,6 +383,7 @@
       if (wasStreaming) await stopStream(false);
       updateStreamOffer();
       if (wasStreaming && m.stream && !st.localFile) startStream(m);
+      else if (st.changing && st.changing.name === m.name) clearNotice(); // nothing to load here
     }
   }
 
@@ -426,6 +468,7 @@
     $('streamInfo').classList.remove('hidden');
     const ok = await st.stream.startWatching(host.id, { name: m.name, size: m.size });
     if (!ok) {
+      clearNotice();
       st.streamStarting = false;
       $('streamInfo').classList.add('hidden');
       if (!st.lostShown) showWarning('Could not connect to the host. Their network may block direct connections (a relay server would fix that), or they turned streaming off.');
@@ -435,6 +478,7 @@
     const res = await window.api.streamPlay({ name: m.name, size: m.size });
     st.streamStarting = false;
     if (!res.ok) {
+      clearNotice();
       st.stream.stopWatching();
       $('streamInfo').classList.add('hidden');
       if (res.needTools) openTools();
@@ -443,6 +487,8 @@
     }
     window.WatchPartyStream.lastUrl = res.url; // for tests
     noteGlue(res);
+    noticeExpects(res.url);
+    if (st.local.path === res.url && st.local.duration != null) clearNotice(); // already playing
     st.localFile = { name: m.name, size: m.size };
     st.streamingKey = mediaKey(m);
     showMedia(m.name, false);
@@ -514,15 +560,21 @@
         else checkFileMatch();
       }
     } else if (ev.kind === 'restart') {
+      if (st.changing && st.changing.expect && st.local.path === st.changing.expect) clearNotice();
       if (st.isHost) setTimeout(() => sendState('seek'), 150);
       else detectGuestSeek();
     } else if (ev.kind === 'exit') {
       st.local = { pos: null, pause: true, speed: 1, duration: null, path: null };
       $('mediaInfo').textContent = '';
       st.mediaLabel = null;
+      clearNotice();
       updateMediaUi();
       stopStream().then(updateStreamOffer); // a closed player ends the stream; the button comes back
     } else if (ev.kind === 'error') {
+      if (st.changing) {
+        if (st.isHost) broadcast('changing', { failed: true });
+        clearNotice();
+      }
       showWarning(ev.message);
     }
   });
@@ -766,12 +818,21 @@
     showWarning('');
     st.playbackStarted = false; // loading resets the player; don't read that as a user action
     const wasStreaming = !!st.streamingKey;
+    if (st.isHost) {
+      const name = hostMedia.kind === 'file' ? hostMedia.name : hostMedia.url;
+      broadcast('changing', { name });
+      showNotice(name);
+      noticeExpects(target);
+    }
     const res = await window.api.mpvLoad(target);
     if (!res.ok) {
+      if (st.isHost) broadcast('changing', { failed: true });
+      clearNotice();
       if (res.needTools) openTools();
       return showWarning(res.error);
     }
     noteGlue(res);
+    noticeExpects(target);
     if (wasStreaming) await stopStream(); // your own copy (or a link) replaces the stream
     st.localFile = localFile || null;
     if (st.isHost) {
@@ -864,6 +925,7 @@
     ch.on('broadcast', { event: 'rtc' }, ({ payload }) => st.call.onSignal(payload));
     ch.on('broadcast', { event: 'state' }, ({ payload }) => onRemoteState(payload));
     ch.on('broadcast', { event: 'media' }, ({ payload }) => onRemoteMedia(payload));
+    ch.on('broadcast', { event: 'changing' }, ({ payload }) => onRemoteChanging(payload));
     ch.on('broadcast', { event: 'request-state' }, ({ payload }) => onStateRequest(payload));
     ch.on('broadcast', { event: 'control' }, ({ payload }) => onControl(payload));
     ch.on('broadcast', { event: 'settings' }, ({ payload }) => onRemoteSettings(payload));
