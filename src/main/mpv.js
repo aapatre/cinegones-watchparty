@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
 
-const OBSERVED = ['time-pos', 'pause', 'speed', 'duration', 'path', 'fullscreen', 'video-params/h', 'demuxer-cache-duration'];
+const OBSERVED = ['time-pos', 'pause', 'speed', 'duration', 'path', 'fullscreen', 'video-params/h', 'demuxer-cache-duration', 'track-list'];
 
 // Video quality for web links (YouTube etc.), as a maximum height in pixels. 0 = best available.
 const QUALITIES = [0, 2160, 1440, 1080, 720, 480, 360];

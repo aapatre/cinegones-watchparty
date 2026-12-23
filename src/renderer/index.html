@@ -74,8 +74,21 @@
         <p id="members" class="muted one-line" title="Everyone in the room"></p>
         <div id="notice" class="notice hidden" role="status"></div>
         <p id="mediaInfo" class="muted one-line"></p>
+        <div id="tracks" class="hidden">
+          <label class="opt" id="audioRow"><span>Audio</span><select id="audioSel"></select></label>
+          <label class="opt" title="Your own choice. 'Add a subtitle file' takes .srt, .ass, .ssa, .vtt, .sub or .sup."><span>Subtitles</span><select id="subSel"></select></label>
+        </div>
+        <div id="playerTip" class="tip hidden">
+        <b>Using the player</b>
+        <ul class="tips">
+          <li>Move the mouse over the video for play, seek and volume</li>
+          <li>Double-click the video for full screen, Esc to leave</li>
+          <li>After clicking the video: <b>Space</b> pauses, <b>← →</b> jump 5 s, <b>9 0</b> change volume</li>
+          <li>Pick the audio language and subtitles here in the sidebar</li>
+        </ul>
+        <button id="tipOk" class="secondary small">Got it</button>
+        </div>
         <div id="mediaActions" class="row">
-          <button id="openSub" class="secondary" title="Add a subtitle file (.srt, .ass, .ssa, .vtt, .sub, .sup)">Subtitles</button>
           <button id="changeBtn" class="secondary" aria-expanded="false">Change video</button>
           <button id="syncNow" class="hidden" title="Jump to exactly where the host is">Sync now</button>
         </div>
@@ -120,6 +133,13 @@
           <label class="muted">Camera <select id="callCamSel"></select></label>
         </div>
         <p id="devicesHint" class="muted small">Join the video chat to choose devices.</p>
+        <h3>Player controls</h3>
+        <ul class="tips">
+          <li>Move the mouse over the video for play, seek and volume</li>
+          <li>Double-click the video for full screen, Esc to leave</li>
+          <li>After clicking the video: <b>Space</b> pauses, <b>← →</b> jump 5 s, <b>9 0</b> change volume</li>
+          <li>Pick the audio language and subtitles here in the sidebar</li>
+        </ul>
         <h3>Helper tools</h3>
         <div class="row"><button id="toolsBtn" class="secondary" title="Install or update mpv, yt-dlp and Deno">Install or update</button></div>
       </section>
@@ -134,8 +154,12 @@
         <div id="tiles" class="layout-stack"></div>
         <div class="row callbar">
           <button id="callJoin" class="secondary" title="Camera and mic start only when you join. Use headphones.">Join video chat</button>
-          <button id="callMic" class="secondary hidden">Mute</button>
-          <button id="callCam" class="secondary hidden">Camera off</button>
+          <button id="callMic" class="secondary hidden iconbtn" aria-label="Mute" title="Mute">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/><path class="slash" d="M4 3l16 18"/></svg>
+          </button>
+          <button id="callCam" class="secondary hidden iconbtn" aria-label="Turn camera off" title="Turn camera off">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3"/><path class="slash" d="M4 3l16 18"/></svg>
+          </button>
           <button id="layoutCycle" class="secondary hidden" title="Change how the faces are arranged">Layout</button>
           <button id="callLeave" class="secondary hidden">Leave</button>
         </div>
@@ -159,6 +183,7 @@
   <script src="../shared/subs.js"></script>
   <script src="call.js"></script>
   <script src="stream.js"></script>
+  <script src="../shared/tracks.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

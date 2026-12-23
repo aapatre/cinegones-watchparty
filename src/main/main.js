@@ -450,6 +450,7 @@ ipcMain.on('mpv:notice', (_e, role) => {
 function validSetting(name, value) {
   if (name === 'pause') return typeof value === 'boolean';
   if (name === 'speed') return typeof value === 'number' && value >= 0.1 && value <= 4;
+  if (name === 'aid' || name === 'sid') return value === 'no' || (Number.isInteger(value) && value >= 1 && value < 1000);
   return false;
 }
 

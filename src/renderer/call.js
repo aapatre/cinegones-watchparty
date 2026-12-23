@@ -338,7 +338,7 @@
         for (const p of peers.values()) if (p.videoSender) p.videoSender.replaceTrack(track).catch(() => {});
       } catch {
         for (const p of peers.values()) if (p.videoSender) p.videoSender.replaceTrack(null).catch(() => {});
-        opts.notify('Your camera stopped. Click "Camera on" to start it again.');
+        opts.notify('Your camera stopped. Click the camera button to start it again.');
       }
       if (!local.joined) return;
       setLocalPreview();
@@ -376,9 +376,15 @@
       $('callDevices').classList.toggle('hidden', !local.joined);
       // Once you're in, the faces are the message.
       if (local.joined) $('callCount').classList.add('hidden');
-      $('callMic').textContent = local.micOn ? 'Mute' : 'Unmute';
+      // Icons: a line through them (and a red button) means off.
+      const toggle = (id, off, text) => {
+        $(id).classList.toggle('off', off);
+        $(id).title = text;
+        $(id).setAttribute('aria-label', text);
+      };
+      toggle('callMic', !local.audio || !local.micOn, !local.audio ? 'No microphone' : local.micOn ? 'Mute' : 'Unmute');
       $('callMic').disabled = !local.audio;
-      $('callCam').textContent = local.video ? 'Camera off' : 'Camera on';
+      toggle('callCam', !local.video, local.video ? 'Turn camera off' : 'Turn camera on');
     }
 
     async function join() {

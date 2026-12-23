@@ -178,3 +178,16 @@ button:disabled:hover { background: #342d57; }
 .notice { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: #342d57; color: #FFB547; }
 .notice::before { content: ''; flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---- track menus, player tip, mic and camera icons ---- */
+#tracks .opt { gap: 10px; margin: 4px 0; }
+#tracks select { flex: 1; min-width: 0; max-width: 70%; }
+.tip { border: 1px solid #FFB547; border-radius: 8px; padding: 8px 10px; }
+.tips { margin: 6px 0; padding-left: 18px; font-size: 13px; color: #b7aed6; }
+.tips li { margin: 3px 0; }
+.iconbtn svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.iconbtn .slash { display: none; }
+.iconbtn.off .slash { display: inline; }
+.iconbtn.off, .iconbtn.off:hover { background: #b3261e; color: #fff; }
+#chatCard { min-height: 90px; }
+.tip .tips li { margin: 1px 0; }

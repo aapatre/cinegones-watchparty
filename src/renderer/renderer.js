@@ -98,6 +98,7 @@
     if ($('streamRow').parentElement !== streamSlot) streamSlot.appendChild($('streamRow'));
     $('pickerCard').classList.toggle('hidden', !inRoom || loaded);
     $('mediaActions').classList.toggle('hidden', !loaded);
+    if (st.local) renderTracks();
     $('changeSlot').classList.toggle('hidden', !loaded || !st.changeOpen);
     $('changeBtn').setAttribute('aria-expanded', String(!!st.changeOpen));
     $('urlRow').classList.toggle('hidden', !st.isHost); // only the host picks links
@@ -420,7 +421,7 @@
     applySub({ name: p.name, data: p.data }, String(p.from || 'A friend').slice(0, 24));
   }
 
-  $('openSub').addEventListener('click', async () => {
+  async function addSubtitleFile() {
     const r = await window.api.subPick();
     if (r.canceled) return;
     if (!r.ok) return showWarning(r.error || 'Could not add the subtitles.');
@@ -432,6 +433,45 @@
     if (st.isHost) st.sharedSub = payload;
     broadcast('sub', { from: st.name, ...payload });
     addMessage('', 'You shared them with the room.', true);
+  }
+
+  // ---------- audio and subtitle menus (your own choice, never sent to the room) ----------
+  const Tracks = window.WatchPartyTracks;
+  const TIP_KEY = 'wp.playerTipSeen';
+  function fillSelect(el, choices) {
+    el.textContent = '';
+    for (const c of choices) {
+      const o = document.createElement('option');
+      o.value = String(c.id);
+      o.textContent = c.label;
+      o.selected = !!c.selected;
+      el.appendChild(o);
+    }
+  }
+  function renderTracks() {
+    const audio = Tracks.options(st.local.tracks, 'audio');
+    const subs = Tracks.options(st.local.tracks, 'sub');
+    const loaded = !!st.mediaLabel && Array.isArray(st.local.tracks) && st.local.tracks.length > 0;
+    $('tracks').classList.toggle('hidden', !loaded);
+    $('playerTip').classList.toggle('hidden', !loaded || !!localStorage.getItem(TIP_KEY));
+    fillSelect($('audioSel'), audio.length ? audio : [{ id: 'no', label: 'No sound' }]);
+    $('audioSel').disabled = audio.length < 2;
+    fillSelect($('subSel'), [
+      { id: 'no', label: 'Off', selected: !subs.some((s) => s.selected) },
+      ...subs,
+      { id: 'add', label: 'Add a subtitle file…' },
+    ]);
+  }
+  const trackValue = (v) => (v === 'no' ? 'no' : Number(v));
+  $('audioSel').addEventListener('change', (e) => window.api.mpvSet('aid', trackValue(e.target.value)));
+  $('subSel').addEventListener('change', (e) => {
+    if (e.target.value !== 'add') return window.api.mpvSet('sid', trackValue(e.target.value));
+    renderTracks(); // keep showing what is selected while the file picker is open
+    addSubtitleFile();
+  });
+  $('tipOk').addEventListener('click', () => {
+    localStorage.setItem(TIP_KEY, '1');
+    $('playerTip').classList.add('hidden');
   });
 
   // ---------- streaming a file from the host ----------
@@ -542,13 +582,14 @@
   }
 
   // ---------- mpv events ----------
-  const PROP_MAP = { 'time-pos': 'pos', pause: 'pause', speed: 'speed', duration: 'duration', path: 'path', 'video-params/h': 'videoHeight', 'demuxer-cache-duration': 'cache' };
+  const PROP_MAP = { 'time-pos': 'pos', pause: 'pause', speed: 'speed', duration: 'duration', path: 'path', 'video-params/h': 'videoHeight', 'demuxer-cache-duration': 'cache', 'track-list': 'tracks' };
 
   window.api.onMpv((ev) => {
     if (ev.kind === 'prop') {
       const key = PROP_MAP[ev.name];
       if (!key) return;
       st.local[key] = ev.data;
+      if (key === 'tracks') renderTracks();
       if (st.isHost && (ev.name === 'pause' || ev.name === 'speed')) sendState(ev.name);
       if (ev.name === 'path') st.playbackStarted = false; // a new file: its first restart is not a user seek
       if (ev.name === 'video-params/h') showPicture(ev.data);

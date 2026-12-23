@@ -56,7 +56,7 @@ builds `dist\CineGones-<version>-Setup.exe`. Send that one file to your friends:
 ## Subtitles
 
 - Subtitles **inside** the video file (typical for MKV) always work: mpv lists every embedded track, and each person picks their own with mpv's controls or the `j` key (audio tracks: `#`). With *Watch the host's stream* they come along too, because the file is sent untouched.
-- Subtitles in a **separate file** (`.srt`, `.ass`, `.ssa`, `.vtt`, `.sub`, `.sup`): once a video is open, click **Subtitles** in the sidebar and pick the file. It's added to your player and switched on.
+- Subtitles in a **separate file** (`.srt`, `.ass`, `.ssa`, `.vtt`, `.sub`, `.sup`): once a video is open, choose **Add a subtitle file…** in the sidebar's *Subtitles* menu (the *Audio* menu next to it switches language tracks). It's added to your player and switched on.
 - **Share mine with the room** (in Settings, the gear icon; on by default) also sends a copy (files up to 150 KB, which covers normal subtitles) to everyone, who gets it as an extra track, switched on. Friends can untick **Load subtitles friends share** to ignore them. If a friend's video isn't open yet, it loads as soon as it is. The host keeps the latest shared subtitles and sends them to friends who join later. Larger files load for you only.
 - Subtitle choice and timing stay personal; only the file itself is shared. Sharing uses a single small message, so it costs nothing in Supabase limits.
 
