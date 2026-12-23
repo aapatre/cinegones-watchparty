@@ -191,3 +191,17 @@ button:disabled:hover { background: #342d57; }
 .iconbtn.off, .iconbtn.off:hover { background: #b3261e; color: #fff; }
 #chatCard { min-height: 90px; }
 .tip .tips li { margin: 1px 0; }
+
+/* ---- keeping everything on screen: the room section gives way (and scrolls) before faces or chat ---- */
+#side { overflow-y: auto; }
+#side > #room { flex: 0 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+#side > #room > * { flex-shrink: 0; }
+#side > #callCard { flex: none; }
+#side > #callCard:has(#tiles:not(:empty)) { flex: 1 1 0; min-height: min(260px, 38vh); }
+#side > #chatCard { flex: 1 1 0; min-height: min(150px, 24vh); }
+.tip p { margin: 4px 0; font-size: 13px; color: #b7aed6; }
+/* The tip steps aside while there are faces or a new video is being picked. */
+#side:has(#tiles:not(:empty)) #playerTip, #room:has(#changeSlot:not(.hidden)) #playerTip, #room:has(#changeSlot:not(.hidden)) #tracks { display: none; }
+#settings h3 { margin-top: 10px; }
+#settings summary { cursor: pointer; margin-top: 10px; font-size: 12px; color: #aba3c4; text-transform: uppercase; letter-spacing: .05em; }
+button.wide { flex: 1; }

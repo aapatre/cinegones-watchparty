@@ -17,11 +17,11 @@
         <p class="muted tagline">Movie night with the gang.</p>
         <label>Your name <input id="name" maxlength="24" placeholder="e.g. Alex" /></label>
         <div class="row">
-          <button id="create">Create room (host)</button>
+          <button id="create" class="wide">Create room (host)</button>
         </div>
         <div class="row">
           <input id="code" maxlength="5" placeholder="ROOM CODE" />
-          <button id="join">Join</button>
+          <button id="join" class="secondary">Join</button>
         </div>
       </section>
       <section id="pickerCard" class="card hidden">
@@ -79,14 +79,9 @@
           <label class="opt" title="Your own choice. 'Add a subtitle file' takes .srt, .ass, .ssa, .vtt, .sub or .sup."><span>Subtitles</span><select id="subSel"></select></label>
         </div>
         <div id="playerTip" class="tip hidden">
-        <b>Using the player</b>
-        <ul class="tips">
-          <li>Move the mouse over the video for play, seek and volume</li>
-          <li>Double-click the video for full screen, Esc to leave</li>
-          <li>After clicking the video: <b>Space</b> pauses, <b>← →</b> jump 5 s, <b>9 0</b> change volume</li>
-          <li>Pick the audio language and subtitles here in the sidebar</li>
-        </ul>
-        <button id="tipOk" class="secondary small">Got it</button>
+          <b>Using the player</b>
+          <p>Mouse over the video: play, seek, volume<br />Double-click: full screen (Esc leaves)<br />Click it, then <b>Space</b> pause, <b>← →</b> 5 s, <b>9 0</b> volume</p>
+          <button id="tipOk" class="secondary small">Got it</button>
         </div>
         <div id="mediaActions" class="row">
           <button id="changeBtn" class="secondary" aria-expanded="false">Change video</button>
@@ -104,7 +99,7 @@
       </section>
 
       <section id="settings" class="hidden" aria-label="Settings">
-        <div class="callhead"><h2>Settings</h2><button id="settingsClose" class="secondary small">Done</button></div>
+        <h2>Settings</h2>
         <h3>Subtitles</h3>
         <label class="opt" title="A copy of a subtitle file you add (up to 150 KB) is sent to everyone in the room."><span>Share mine with the room</span><input type="checkbox" id="subShare" checked /></label>
         <label class="opt" title="Subtitles that friends share are added to your player and switched on."><span>Load subtitles friends share</span><input type="checkbox" id="subAccept" checked /></label>
@@ -133,13 +128,15 @@
           <label class="muted">Camera <select id="callCamSel"></select></label>
         </div>
         <p id="devicesHint" class="muted small">Join the video chat to choose devices.</p>
-        <h3>Player controls</h3>
+        <details>
+        <summary>Player controls</summary>
         <ul class="tips">
           <li>Move the mouse over the video for play, seek and volume</li>
           <li>Double-click the video for full screen, Esc to leave</li>
           <li>After clicking the video: <b>Space</b> pauses, <b>← →</b> jump 5 s, <b>9 0</b> change volume</li>
           <li>Pick the audio language and subtitles here in the sidebar</li>
         </ul>
+        </details>
         <h3>Helper tools</h3>
         <div class="row"><button id="toolsBtn" class="secondary" title="Install or update mpv, yt-dlp and Deno">Install or update</button></div>
       </section>

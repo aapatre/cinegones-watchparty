@@ -101,6 +101,7 @@
     if (st.local) renderTracks();
     $('changeSlot').classList.toggle('hidden', !loaded || !st.changeOpen);
     $('changeBtn').setAttribute('aria-expanded', String(!!st.changeOpen));
+    $('changeBtn').textContent = st.changeOpen ? 'Cancel' : 'Change video';
     $('urlRow').classList.toggle('hidden', !st.isHost); // only the host picks links
     const m = st.isHost ? null : st.remoteMedia;
     const file = !!m && m.kind === 'file';
@@ -625,8 +626,9 @@
 
   function showPicture(height) {
     const el = $('qualityNow');
-    el.textContent = height > 0 ? `Playing at ${height}p` : '';
-    el.classList.toggle('hidden', !(height > 0));
+    const web = /^https?:\/\//i.test(st.local.path || '') && !st.streamingKey;
+    el.textContent = web && height > 0 ? `Playing at ${height}p` : '';
+    el.classList.toggle('hidden', !(web && height > 0));
   }
 
   $('quality').addEventListener('change', async () => {
@@ -1028,6 +1030,7 @@
   $('changeBtn').addEventListener('click', () => {
     st.changeOpen = !st.changeOpen;
     updateMediaUi();
+    if (st.changeOpen) $('changeSlot').scrollIntoView({ block: 'nearest' });
   });
   function showSettings(on) {
     document.body.classList.toggle('settings', on);
@@ -1039,7 +1042,6 @@
     $('settingsBtn').setAttribute('aria-pressed', String(on));
   }
   $('settingsBtn').addEventListener('click', () => showSettings(!document.body.classList.contains('settings')));
-  $('settingsClose').addEventListener('click', () => showSettings(false));
   $('toolsBtn').addEventListener('click', () => showSettings(false)); // the tools card opens in the sidebar
   $('copyInvite').addEventListener('click', async () => {
     await window.api.copyText(`Join my CinéGones room with the code ${st.code}`);
