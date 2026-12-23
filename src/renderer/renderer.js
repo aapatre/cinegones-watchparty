@@ -210,15 +210,71 @@
   function broadcast(event, payload) {
     if (st.channel) st.channel.send({ type: 'broadcast', event, payload });
   }
-  function sendState(reason) {
-    if (!st.isHost || st.local.pos == null || !st.local.path) return;
-    broadcast('state', { pos: st.local.pos, pause: st.local.pause, speed: st.local.speed, reason });
+  // ---------- sync messages: direct to each other when possible, through Supabase when not ----------
+  const DirectUtil = window.WatchPartyDirectUtil;
+  const roomMembers = () => (st.channel ? Object.values(st.channel.presenceState()).flat() : []);
+  const guestIds = () => roomMembers().filter((m) => !m.host && m.id !== st.clientId).map((m) => m.id);
+  const hostId = () => (roomMembers().find((m) => m.host) || {}).id;
+
+  function sync(event, payload) {
+    if (!st.channel || !st.direct) return;
+    if (!st.isHost) {
+      if (!st.direct.send(hostId(), event, payload)) broadcast(event, payload);
+      return;
+    }
+    const ids = guestIds();
+    const route = DirectUtil.hostRoute(ids, st.direct.isOpen);
+    if (route === 'direct') for (const id of ids) st.direct.send(id, event, payload);
+    else if (route === 'cloud') broadcast(event, payload);
   }
+
+  // Which way updates are going right now, shown as the tooltip of the "Connected" chip.
+  function showRoute() {
+    const ids = st.isHost ? guestIds() : [hostId()].filter(Boolean);
+    const direct = ids.filter((id) => st.direct && st.direct.isOpen(id)).length;
+    $('status').title = !ids.length ? '' : direct === ids.length ? 'Sync: direct' : direct ? `Sync: direct with ${direct} of ${ids.length}` : 'Sync: through Supabase';
+  }
+
+  // A message that arrived over the direct connection. Each side accepts only what the other may send.
+  function onDirect(from, event, payload) {
+    if (st.isHost) {
+      if (event === 'request-state') onStateRequest(payload, from);
+      else if (event === 'control' && payload) {
+        onControl(payload);
+        relayControl(payload, from);
+      }
+      return;
+    }
+    if (from !== hostId()) return;
+    if (event === 'state') onRemoteState(payload);
+    else if (event === 'media') onRemoteMedia(payload);
+    else if (event === 'changing') onRemoteChanging(payload);
+    else if (event === 'settings') onRemoteSettings(payload);
+    else if (event === 'control') onControl(payload);
+  }
+
+  // Friends only talk to the host directly, so the host passes "who did what" on to the others.
+  function relayControl(c, from) {
+    if (!st.guestControl) return;
+    const others = guestIds().filter((id) => id !== from);
+    const msg = { ...c, from };
+    const route = DirectUtil.hostRoute(others, st.direct.isOpen);
+    if (route === 'direct') for (const id of others) st.direct.send(id, 'control', msg);
+    else if (route === 'cloud') broadcast('control', msg);
+  }
+
+  function sendState(reason, pos = st.local.pos) {
+    if (!st.isHost || pos == null || !st.local.path) return;
+    sync('state', { pos, pause: st.local.pause, speed: st.local.speed, reason });
+  }
+  // A seek is passed on the moment it starts, not after the player has finished it.
+  const hostSeeked = DirectUtil.throttle((pos) => sendState('seek', pos), 250);
+  const guestSeeked = DirectUtil.throttle((pos) => sendControl({ seek: pos }), 400);
   function announceMedia() {
     if (!st.isHost || !st.hostMedia) return;
     const media = { ...st.hostMedia };
     if (media.kind === 'file') media.duration = st.local.duration;
-    broadcast('media', media);
+    sync('media', media);
     sendState('media');
   }
 
@@ -234,7 +290,7 @@
       if (st.syncRequested) addMessage('', 'No answer from the host. Are they still in the room?', true);
       st.syncRequested = false;
     }, 3000);
-    broadcast('request-state', { hasMedia: !!st.local.path });
+    sync('request-state', { hasMedia: !!st.local.path });
     const btn = $('syncNow');
     btn.disabled = true;
     btn.textContent = 'Syncing…';
@@ -245,10 +301,16 @@
   }
 
   // Host side: a guest asked for the current state (and the media, if they have none yet).
-  function onStateRequest(req) {
+  // "from" is set when the request came over the direct connection; the answer goes back the same way.
+  function onStateRequest(req, from) {
     if (!st.isHost) return;
-    if (st.hostMedia && !(req && req.hasMedia)) announceMedia();
-    sendState('sync');
+    const reply = (event, payload) => (from ? st.direct.send(from, event, payload) : broadcast(event, payload));
+    if (st.hostMedia && !(req && req.hasMedia)) {
+      const media = { ...st.hostMedia };
+      if (media.kind === 'file') media.duration = st.local.duration;
+      reply('media', media);
+    }
+    if (st.local.path && st.local.pos != null) reply('state', { pos: st.local.pos, pause: st.local.pause, speed: st.local.speed, reason: 'sync' });
   }
 
   function onRemoteState(p) {
@@ -275,6 +337,7 @@
     if (act.seek !== undefined) {
       st.cooldownUntil = now + COOLDOWN_MS;
       st.progSeekUntil = now + PROG_SEEK_MS;
+      st.syncSeekTo = act.seek;
       window.api.mpvSeek(act.seek);
     }
     if (act.speed !== undefined) {
@@ -292,12 +355,12 @@
   function sendControl(change) {
     if (st.isHost || !st.guestControl) return;
     st.controlHoldUntil = Date.now() + CONTROL_HOLD_MS;
-    broadcast('control', { name: st.name, ...change });
+    sync('control', { name: st.name, ...change });
   }
 
   // Everyone sees who did what; the host also carries it out (if it allows guest control).
   function onControl(c) {
-    if (!c || typeof c !== 'object') return;
+    if (!c || typeof c !== 'object' || c.from === st.clientId) return; // my own, passed back
     if (st.isHost && !st.guestControl) return;
     const who = String(c.name || 'Someone').slice(0, 24);
     if (typeof c.pause === 'boolean') addMessage('', `${who} ${c.pause ? 'paused' : 'resumed'} the video`, true);
@@ -318,16 +381,18 @@
     else if (name === 'speed' && typeof data === 'number') sendControl({ speed: data });
   }
 
-  function detectGuestSeek() {
-    if (!st.playbackStarted) { st.playbackStarted = true; return; } // the load's own restart
-    if (Date.now() < st.progSeekUntil || !st.guestControl) return; // our own sync seek
-    setTimeout(() => {
-      if (typeof st.local.pos === 'number') sendControl({ seek: st.local.pos });
-    }, 350); // let the new position arrive
+  function onSeeking(pos) {
+    if (!st.playbackStarted || typeof pos !== 'number') return; // loading a file also seeks
+    const jumped = st.local.pos == null || Math.abs(pos - st.local.pos) > 1; // switching tracks also seeks, in place
+    st.local.pos = pos; // known at once, so an update about this same jump doesn't seek again
+    if (st.isHost) return hostSeeked(pos);
+    // Only the seek that matches our own correction is ignored; any other is the user's.
+    if (Date.now() < st.progSeekUntil && Math.abs(pos - st.syncSeekTo) < 1.5) return;
+    if (jumped && st.guestControl && st.local.path) guestSeeked(pos);
   }
 
   function sendSettings() {
-    if (st.isHost) broadcast('settings', { guestControl: st.guestControl });
+    if (st.isHost) sync('settings', { guestControl: st.guestControl });
   }
 
   function updateControlUi() {
@@ -604,7 +669,9 @@
     } else if (ev.kind === 'restart') {
       if (st.changing && st.changing.expect && st.local.path === st.changing.expect) clearNotice();
       if (st.isHost) setTimeout(() => sendState('seek'), 150);
-      else detectGuestSeek();
+      else st.playbackStarted = true; // the load's own restart; later seeks are the user's
+    } else if (ev.kind === 'seeking') {
+      onSeeking(ev.pos);
     } else if (ev.kind === 'exit') {
       st.local = { pos: null, pause: true, speed: 1, duration: null, path: null };
       $('mediaInfo').textContent = '';
@@ -614,7 +681,7 @@
       stopStream().then(updateStreamOffer); // a closed player ends the stream; the button comes back
     } else if (ev.kind === 'error') {
       if (st.changing) {
-        if (st.isHost) broadcast('changing', { failed: true });
+        if (st.isHost) sync('changing', { failed: true });
         clearNotice();
       }
       showWarning(ev.message);
@@ -863,13 +930,13 @@
     const wasStreaming = !!st.streamingKey;
     if (st.isHost) {
       const name = hostMedia.kind === 'file' ? hostMedia.name : hostMedia.url;
-      broadcast('changing', { name });
+      sync('changing', { name });
       showNotice(name);
       noticeExpects(target);
     }
     const res = await window.api.mpvLoad(target);
     if (!res.ok) {
-      if (st.isHost) broadcast('changing', { failed: true });
+      if (st.isHost) sync('changing', { failed: true });
       clearNotice();
       if (res.needTools) openTools();
       return showWarning(res.error);
@@ -986,6 +1053,16 @@
       },
     });
 
+    st.direct = window.WatchPartyDirect.create({
+      myId: st.clientId,
+      isHost: host,
+      members: roomMembers,
+      iceServers: [...window.WatchPartyCallUtil.DEFAULT_ICE, ...(cfg.iceServers || [])],
+      signal: (payload) => broadcast('ds', payload),
+      onMessage: onDirect,
+      onChange: showRoute,
+    });
+    ch.on('broadcast', { event: 'ds' }, ({ payload }) => st.direct.onSignal(payload));
     ch.on('broadcast', { event: 'fs' }, ({ payload }) => st.stream.onSignal(payload));
     ch.on('broadcast', { event: 'sub' }, ({ payload }) => onRemoteSub(payload));
     ch.on('broadcast', { event: 'rtc' }, ({ payload }) => st.call.onSignal(payload));
@@ -996,7 +1073,11 @@
     ch.on('broadcast', { event: 'control' }, ({ payload }) => onControl(payload));
     ch.on('broadcast', { event: 'settings' }, ({ payload }) => onRemoteSettings(payload));
     ch.on('broadcast', { event: 'chat' }, ({ payload }) => addMessage(payload.name, payload.text));
-    ch.on('presence', { event: 'sync' }, renderMembers);
+    ch.on('presence', { event: 'sync' }, () => {
+      renderMembers();
+      st.direct.refresh();
+      showRoute();
+    });
     ch.on('presence', { event: 'join' }, ({ key, newPresences }) => {
       if (key === st.clientId || st.seen.has(key)) return;
       st.seen.add(key);

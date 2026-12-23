@@ -171,6 +171,10 @@ function getMpv() {
   });
   mpv.on('mpvevent', (event, msg) => {
     if (event === 'playback-restart') send({ kind: 'restart' });
+    if (event === 'seek') {
+      // While seeking, time-pos already reads as the destination.
+      mpv.command('get_property', 'time-pos').then((pos) => send({ kind: 'seeking', pos }), () => {});
+    }
     if (event === 'end-file' && msg.reason === 'error') {
       send({ kind: 'error', message: `mpv could not play this file (${msg.file_error || 'unknown error'}). Log: ${MPV_LOG()}` });
     }
