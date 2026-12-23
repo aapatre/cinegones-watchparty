@@ -912,6 +912,29 @@
     loadMedia(url, { kind: 'url', url }, null);
   });
 
+  // ---------- update check ----------
+  // Once at start, and from Settings. It only tells; installing stays in the user's hands.
+  const UPDATE_SKIP_KEY = 'wp.updateDismissed';
+  let latestSeen = null;
+  async function checkForUpdate(asked) {
+    if (asked) $('updateInfo').textContent = 'Checking…';
+    const r = await window.api.checkUpdate();
+    $('updateInfo').textContent = !r.ok
+      ? `You have ${r.current}. Could not check just now.`
+      : r.newer ? `${r.latest} is out (you have ${r.current}).` : `You have ${r.current}, the latest.`;
+    if (!r.ok || !r.newer) return;
+    latestSeen = r.latest;
+    $('updateText').textContent = `CinéGones ${r.latest} is out. Ask whoever sent you the app for the new installer.`;
+    $('updateBar').classList.toggle('hidden', !asked && localStorage.getItem(UPDATE_SKIP_KEY) === r.latest);
+  }
+  $('updateCheck').addEventListener('click', () => checkForUpdate(true));
+  $('updateOpen').addEventListener('click', () => window.api.openUpdatePage());
+  $('updateLater').addEventListener('click', () => {
+    localStorage.setItem(UPDATE_SKIP_KEY, latestSeen); // quiet until an even newer one
+    $('updateBar').classList.add('hidden');
+  });
+  setTimeout(() => checkForUpdate(false), 3000);
+
   // ---------- rooms ----------
   function randomCode() {
     const bytes = crypto.getRandomValues(new Uint8Array(5));

@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('api', {
   // sidebar size / collapsed state: we tell the main process (which places mpv's window); it answers with the real width
   layoutSet: (state) => ipcRenderer.send('layout:set', state),
   onLayout: (cb) => ipcRenderer.on('layout', (_e, payload) => cb(payload)),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
+  openUpdatePage: () => ipcRenderer.invoke('update:open'),
   copyText: (text) => ipcRenderer.send('clipboard:write', text),
   openFileDialog: () => ipcRenderer.invoke('dialog:openFile'),
   mpvLoad: (target) => ipcRenderer.invoke('mpv:load', target),

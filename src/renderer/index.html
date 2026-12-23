@@ -53,6 +53,14 @@
         <button id="sideHide" class="secondary small" title="Hide the sidebar (Ctrl+B)">&#9654;</button>
       </header>
 
+      <div id="updateBar" class="update hidden" role="status">
+        <p id="updateText"></p>
+        <div class="row">
+          <button id="updateOpen" class="secondary small">What's new</button>
+          <button id="updateLater" class="secondary small">Later</button>
+        </div>
+      </div>
+
       <section id="toolsCard" class="card hidden">
         <h2>Set up CinéGones</h2>
         <p id="toolsIntro" class="muted"></p>
@@ -137,6 +145,8 @@
           <li>Pick the audio language and subtitles here in the sidebar</li>
         </ul>
         </details>
+        <h3>Updates</h3>
+        <div class="opt"><span id="updateInfo" class="muted"></span><button id="updateCheck" class="secondary">Check</button></div>
         <h3>Helper tools</h3>
         <div class="row"><button id="toolsBtn" class="secondary" title="Install or update mpv, yt-dlp and Deno">Install or update</button></div>
       </section>

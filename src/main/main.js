@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, clipboard, dialog, screen, session } = require('electron');
+const { app, BrowserWindow, ipcMain, clipboard, dialog, screen, session, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -490,6 +490,12 @@ ipcMain.handle('mpv:seek', async (_e, pos) => {
 
 // ---------- helper programs (mpv, yt-dlp, Deno) ----------
 let installing = null; // { abort } while a download/install runs
+
+// Update check: reads the latest release number from GitHub. The only page that can be opened is
+// the fixed releases page; the window never chooses the address.
+const update = require('../shared/update');
+ipcMain.handle('update:check', () => update.check(app.getVersion()));
+ipcMain.handle('update:open', () => shell.openExternal(update.PAGE_URL).then(() => true, () => false));
 
 ipcMain.handle('tools:status', () => ({
   supported: process.platform === 'win32',

@@ -104,6 +104,12 @@ Click **Join video chat** in the sidebar. Your camera and microphone start **onl
 - **Code signing** for the installer (removes the "unknown publisher" warning) and **automatic updates**.
 - **Relay server (TURN)** shipped by default for friends behind strict networks.
 
+## Updates
+
+At each start, and from *Settings → Updates*, CinéGones asks GitHub for the number of the latest release. If it is newer, a banner says so. Nothing is downloaded or installed by itself.
+
+To announce a new version: raise `version` in `package.json`, send friends the new installer, then publish a GitHub release tagged `v` plus that number (for example `v0.1.9`). **Do not attach an installer to the release**: it has your Supabase settings inside.
+
 ## Helper programs (mpv, yt-dlp, Deno)
 
 Everyone sets up their own PC. When something is missing, a **Set up CinéGones** screen covers the window at every start and lists what is needed with real sizes and versions; *Create* and *Join* stay locked until it is installed, and **nothing is downloaded until you click *Download and install***. If a download fails but the player (mpv) is already there, you can continue without web links for that run. *Settings (gear icon) → Helper tools* opens the card any time.
