@@ -1,6 +1,6 @@
 {
   "name": "watchparty",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "CinéGones, a watch party app: synced mpv playback, chat, video chat and file streaming over Supabase Realtime and WebRTC",
   "author": "CinéGones",
   "main": "src/main/main.js",
