@@ -97,74 +97,38 @@ These images are not covered by the project's GPL license.
 
 ## FAQ
 
-<details>
-<summary><b>Why "CinéGones"?</b></summary>
-<br>
+### Why "CinéGones"?
 
 *Ciné* is French for the cinema, and *gones* is Lyon slang for kids, so it reads as "the gang's cinema". Lyon is where the Lumière brothers made their first films. The arch in the logo is a *traboule*, one of the city's hidden passageways, and the "i" is the metal tower of Fourvière.
 
-</details>
-
-<details>
-<summary><b>Is it free?</b></summary>
-<br>
+### Is it free?
 
 Yes, and open source. Running it yourself uses a Supabase project, and the free plan is plenty for a group of friends.
 
-</details>
-
-<details>
-<summary><b>Do I need an account?</b></summary>
-<br>
+### Do I need an account?
 
 Friends don't: they enter a name and a room code. Whoever builds the app needs a Supabase project.
 
-</details>
-
-<details>
-<summary><b>Do my friends need the film too?</b></summary>
-<br>
+### Do my friends need the film too?
 
 No. They can watch the host's stream. If they have the same file, they can open their own copy and save your upload.
 
-</details>
-
-<details>
-<summary><b>Does my film get uploaded anywhere?</b></summary>
-<br>
+### Does my film get uploaded anywhere?
 
 Not to a server of ours. It goes directly to your friends' PCs, or through a relay (TURN) server if you configured one and a direct connection fails.
 
-</details>
-
-<details>
-<summary><b>What can others see about me?</b></summary>
-<br>
+### What can others see about me?
 
 People in your room see your name and messages, and your camera and mic if you join the video chat. Direct connections can reveal your IP address to each other, so only join people you trust.
 
-</details>
-
-<details>
-<summary><b>Can we watch Netflix or other subscription services?</b></summary>
-<br>
+### Can we watch Netflix or other subscription services?
 
 No. Copy-protected streams don't play.
 
-</details>
-
-<details>
-<summary><b>Does it work on macOS or Linux?</b></summary>
-<br>
+### Does it work on macOS or Linux?
 
 Windows is the only supported platform for now.
 
-</details>
-
-<details>
-<summary><b>Why does Windows say "unknown publisher"?</b></summary>
-<br>
+### Why does Windows say "unknown publisher"?
 
 The installer isn't code-signed yet.
-
-</details>
