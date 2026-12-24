@@ -22,6 +22,7 @@
 | 🎧 **Your own tracks** | Everyone picks their own audio language and subtitles |
 | 💬 **Subtitles for the room** | Add a subtitle file and share it with everyone |
 | 📹 **Video chat** | Cameras and mics for up to 6 people, peer to peer |
+| 🏠 **Your own server** | Plug in your own free Supabase project from the app; friends just paste your invite |
 
 ## Movie night, step by step
 
@@ -29,7 +30,7 @@
 
 ![The start screen](docs/images/start.png)
 
-**2. Invite.** Send the 5-character room code to your friends.
+**2. Invite.** Click *Invite* and send what it copies: a 5-character room code, or, if you use your own server, a longer invite that friends paste whole.
 
 **3. Pick a film.** Choose a file or paste a link. Friends with their own copy open it; the others click *Watch the host's stream*.
 
@@ -41,24 +42,41 @@
 
 ## Run it yourself
 
-There is no public installer yet, so build it from source. You need Windows, [Node.js](https://nodejs.org) and a free [Supabase](https://supabase.com) project (no database tables needed).
+There is no public installer yet, so build it from source. You need Windows and [Node.js](https://nodejs.org).
 
 ```powershell
 git clone https://github.com/aapatre/cinegones-watchparty.git
 cd cinegones-watchparty
 npm install
-copy config.example.json config.json   # add your Project URL and publishable key
 npm start
 ```
 
 On first start the app offers to download **mpv**, **yt-dlp** and **Deno** from their official releases.
 
-To make an installer for your friends, run `npm run dist`. It contains your Supabase settings, so **share it privately** and never attach it to a public release. It isn't code-signed yet, so Windows shows an "unknown publisher" warning.
+### Connect a server
+
+Rooms meet through [Supabase](https://supabase.com). Only the host needs a project, and the free plan is enough for a group of friends.
+
+1. Create a free project. No database tables are needed.
+2. On CinéGones's start screen, choose **Use my own server**.
+3. Paste the Project URL and the **publishable** key (never the secret key), then click **Test and save**.
+
+Your friends set up nothing: they paste your invite into *Room code or invite*.
+
+### Make an installer for friends
+
+To build your server into the installer, so friends only need a room code, copy `config.example.json` to `config.json`, add your Project URL and publishable key, then run:
+
+```powershell
+npm run dist
+```
+
+**Share that installer privately** and never attach it to a public release. To build one with no server inside, set `$env:WP_GENERIC_BUILD=1` first; hosts then add their own in the app. Installers aren't code-signed yet, so Windows shows an "unknown publisher" warning.
 
 ## Good to know
 
 - **Use headphones** during video chat, or friends hear the film twice.
-- **Anyone with the room code can join.** Share it only with people you trust.
+- **Anyone with the room code or invite can join.** An invite also lets them use your server, so share it only with people you trust.
 - **Streaming uses the host's upload speed**, with up to 5 friends at once.
 - **Strict networks** may need a relay (TURN) server for video chat and streaming.
 
@@ -101,13 +119,17 @@ These images are not covered by the project's GPL license.
 
 *Ciné* is French for the cinema, and *gones* is Lyon slang for kids, so it reads as "the gang's cinema". Lyon is where the Lumière brothers made their first films. The arch in the logo is a *traboule*, one of the city's hidden passageways, and the "i" is the metal tower of Fourvière.
 
+### I joined and it says "No host in this room". Why?
+
+Check the code. If the host uses their own server, a code alone isn't enough: restart the app and paste their whole invite.
+
 ### Is it free?
 
-Yes, and open source. Running it yourself uses a Supabase project, and the free plan is plenty for a group of friends.
+Yes, and open source. Hosting uses a Supabase project, and the free plan is plenty for a group of friends.
 
 ### Do I need an account?
 
-Friends don't: they enter a name and a room code, or paste your invite. To use your own server, create a free Supabase project and choose *Use my own server* on the start screen.
+Friends don't: they enter a name and a room code, or paste your invite. Only someone hosting on their own server needs a free Supabase account.
 
 ### Do my friends need the film too?
 

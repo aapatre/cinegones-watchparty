@@ -6,7 +6,7 @@ Setup, installer, features, internals and security notes. For the short version 
 
 1. Install [Node.js](https://nodejs.org). **mpv, yt-dlp and Deno are installed by the app itself** the first time it runs (Windows): it asks first, see *Helper programs* below. You can still use your own: mpv from `mpvPath` in `config.json`, PATH or the usual install folders; yt-dlp and Deno from PATH.
 2. `npm install`
-3. Copy `config.example.json` to `config.json` and fill in your Supabase **Project URL** and **anon** key (Project Settings -> API). Never put the `service_role` key here. `config.json` is git-ignored.
+3. Optional: copy `config.example.json` to `config.json` and fill in your Supabase **Project URL** and **publishable** key, or enter them in the app (*Use my own server*). Never use the secret / `service_role` key. `config.json` is git-ignored.
 4. `npm start`
 
 No database tables are needed: rooms are Realtime Broadcast/Presence channels named by room code.
@@ -50,7 +50,7 @@ builds `dist\CineGones-<version>-Setup.exe`. Send that one file to your friends:
 ## Using it
 
 - **Host:** enter a name, click *Create room*, share the 5-character code, then open a file or paste a URL.
-- **Guests:** enter a name and the code, click *Join*. If the host opened a local file, open **your own copy of the same file**; the app warns if size or duration differ. URLs load automatically.
+- **Guests:** enter a name and the code (or paste the host's invite), click *Join*. If the host opened a local file, open **your own copy of the same file**; the app warns if size or duration differ. URLs load automatically.
 - Pause, seek and speed changes on the host's mpv window are mirrored to everyone. Guests are also checked every 2 s: small drift is fixed by nudging playback speed +/-5%, drift over 2 s by seeking.
 - **Shared control:** by default **everyone** can pause, resume, seek and change the speed with mpv's own controls and keys; the whole room follows, and the chat shows who did what ("Bea paused the video"). The host can switch this off with the *Let everyone control playback* checkbox, after which only the host's player steers the room and guests are put back in sync. Volume, subtitles and audio tracks always stay personal.
 - **Video quality** (YouTube and other web links): everyone picks their own in Settings (the gear icon), from 360p up to 2160p or *Best available*; the default is **1080p**. If the exact height isn't offered, the next lower one is used. It's personal: your choice is remembered on your PC and never changes anyone else's picture. Changing it mid-video reloads your own player at the same spot (the sidebar shows what you're actually playing). If the *host* changes quality, the room pauses at that spot until they press play. Up to 1080p the app asks for H.264 (decodes on any GPU); above that it prefers VP9 over AV1, which is slow to decode on many PCs.
