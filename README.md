@@ -107,7 +107,7 @@ Yes, and open source. Running it yourself uses a Supabase project, and the free 
 
 ### Do I need an account?
 
-Friends don't: they enter a name and a room code. Whoever builds the app needs a Supabase project.
+Friends don't: they enter a name and a room code, or paste your invite. To use your own server, create a free Supabase project and choose *Use my own server* on the start screen.
 
 ### Do my friends need the film too?
 

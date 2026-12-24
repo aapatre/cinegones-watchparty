@@ -11,6 +11,12 @@ Setup, installer, features, internals and security notes. For the short version 
 
 No database tables are needed: rooms are Realtime Broadcast/Presence channels named by room code.
 
+## Using your own server
+
+No rebuild is needed to use another Supabase project. On the start screen, choose **Use my own server**, paste the Project URL and the **publishable** key, and click **Test and save** (secret keys are refused). It is stored in `server.json` in the app's data folder and overrides the built-in one; *Use the built-in server* removes it.
+
+**Invite** then copies a message containing `CG1:<room>:<project ref>:<publishable key>`. Friends paste the whole message into *Room code or invite*. The server in an invite is used for that room only and is not saved. Only `*.supabase.co` projects work. Anyone who receives the invite can use your project, so send it only to people you trust.
+
 ## Installer for friends (Windows)
 
 ```powershell
@@ -36,7 +42,7 @@ builds `dist\CineGones-<version>-Setup.exe`. Send that one file to your friends:
 - **Free signing through SignPath Foundation (planned).** `.github/workflows/release.yml` builds the installer on GitHub's runners and submits it to SignPath. It does nothing until these are done:
   1. Apply at signpath.org (Foundation, for open source). As I understand their rules, the project needs an OSI-approved license (this project is GPL-3.0), a public repo, a code-signing policy page, and two-factor sign-in for everyone with access. Check their current requirements before applying.
   2. After approval, add the repository variable `SIGNPATH_ORGANIZATION_ID` and the secret `SIGNPATH_API_TOKEN`, and match the project and policy names in the workflow (`cinegones`, `release-signing`).
-  3. The signed public build has **no Supabase project inside it** (`WP_GENERIC_BUILD=1`), so the app needs a first-run settings screen first (not built yet).
+  3. The signed public build has **no Supabase project inside it** (`WP_GENERIC_BUILD=1`), and each person sets up their own server in the app, or joins with an invite.
   Friends' private installer, with your project baked in, stays a local `npm run dist` and can't be signed this way.
 - **If an antivirus quarantines `koffi`** (the small library that attaches mpv's window inside the app), the app still works: the video just opens in its own window and a note in the chat says why. Restoring the file and excluding CinéGones's folder brings the attached window back.
 - `npm run dist:dir` builds the unpacked app only (faster, for testing, in `dist\win-unpacked`).

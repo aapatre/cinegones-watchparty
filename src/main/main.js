@@ -28,6 +28,26 @@ let quality = DEFAULT_QUALITY; // this person's max video height for web links (
 
 const MPV_LOG = () => path.join(app.getPath('userData'), 'mpv.log');
 
+// The server a person set up themselves in the app. Kept apart from config.json, which is theirs to edit.
+const ownServerFile = () => path.join(app.getPath('userData'), 'server.json');
+function readOwnServer() {
+  try {
+    const s = JSON.parse(fs.readFileSync(ownServerFile(), 'utf8'));
+    const own = { supabaseUrl: s.supabaseUrl, supabaseAnonKey: s.supabaseAnonKey };
+    return ConfigCheck.problems(own).length ? null : own;
+  } catch {
+    return null;
+  }
+}
+function hasBuiltInServer() {
+  const base = app.isPackaged ? path.join(process.resourcesPath, 'config.json') : path.join(app.getAppPath(), 'config.json');
+  try {
+    return !ConfigCheck.problems(JSON.parse(fs.readFileSync(base, 'utf8'))).length;
+  } catch {
+    return false;
+  }
+}
+
 // Settings come from the installer (resources/config.json, written by `npm run dist`) or, when
 // running from source, from config.json next to the code. A config.json in this app's data folder
 // (%APPDATA%\watchparty) overrides single entries, e.g. to add a relay server.
@@ -46,6 +66,8 @@ function readConfig() {
   } catch {
     /* no personal overrides */
   }
+  const own = readOwnServer();
+  if (own) cfg = { ...(cfg || {}), ...own };
   if (!cfg) {
     return {
       error: app.isPackaged
@@ -249,13 +271,35 @@ function setupPermissions() {
 }
 
 ipcMain.on('clipboard:write', (_e, text) => {
-  if (typeof text === 'string' && text.length <= 200) clipboard.writeText(text);
+  if (typeof text === 'string' && text.length <= 1000) clipboard.writeText(text); // an invite can be long
+});
+
+ipcMain.handle('server:info', () => {
+  const own = readOwnServer();
+  const cfg = readConfig();
+  return { own: !!own, builtIn: hasBuiltInServer(), url: cfg.error ? '' : cfg.supabaseUrl };
+});
+ipcMain.handle('server:save', (_e, url, key) => {
+  const own = { supabaseUrl: String(url || '').trim().replace(/\/$/, ''), supabaseAnonKey: String(key || '').trim() };
+  const bad = ConfigCheck.problems(own);
+  if (bad.length) return { error: bad[0] };
+  try {
+    fs.writeFileSync(ownServerFile(), JSON.stringify(own, null, 2));
+    return { ok: true };
+  } catch (err) {
+    return { error: `Could not save: ${err.message}` };
+  }
+});
+ipcMain.handle('server:clear', () => {
+  fs.rmSync(ownServerFile(), { force: true });
+  return true;
 });
 
 ipcMain.handle('config:get', () => {
   const cfg = readConfig();
   if (cfg.error) return cfg;
   return {
+    own: !!readOwnServer(),
     supabaseUrl: cfg.supabaseUrl,
     supabaseAnonKey: cfg.supabaseAnonKey,
     iceServers: callUtil.validIceServers(cfg.iceServers), // optional TURN relays for video chat
@@ -507,6 +551,7 @@ const ABOUT_LINKS = {
   linkedin: 'https://linkedin.com/in/aapatre',
   source: 'https://github.com/aapatre/cinegones-watchparty',
   license: 'https://github.com/aapatre/cinegones-watchparty/blob/main/LICENSE',
+  supabase: 'https://supabase.com/dashboard',
 };
 ipcMain.handle('about:open', (_e, name) => (Object.hasOwn(ABOUT_LINKS, name) ? shell.openExternal(ABOUT_LINKS[name]).then(() => true, () => false) : false));
 ipcMain.handle('app:version', () => app.getVersion());

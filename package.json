@@ -1,6 +1,6 @@
 {
   "name": "watchparty",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "license": "GPL-3.0-or-later",
   "description": "CinéGones, a watch party app: synced mpv playback, chat, video chat and file streaming over Supabase Realtime and WebRTC",
   "author": "CinéGones",

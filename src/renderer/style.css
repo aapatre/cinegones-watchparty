@@ -223,3 +223,14 @@ button.wide { flex: 1; }
 button.link { background: none; border: 0; padding: 2px 0; color: #FFB547; text-decoration: underline; font-size: inherit; }
 button.link:hover { background: none; color: #FFF4E6; }
 .credits { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 6px; margin: 4px 0 0; }
+
+/* ---- your own server ---- */
+#stage #serverCard { width: min(440px, 92%); max-height: 96%; overflow-y: auto; }
+#serverCard h2 { margin-top: 0; text-align: center; font-size: 19px; }
+#serverCard ol { padding-left: 18px; }
+.server-line { text-align: center; margin: 10px 0 4px; }
+.connect-help { margin-top: 10px; padding: 10px; border: 1px solid #ffb547; border-radius: 8px; text-align: center; }
+.connect-help p { margin: 0 0 8px; }
+#serverCard .row, #serverCard label { margin-top: 8px; }
+#serverCard .row { display: flex; gap: 8px; }
+.connect-help:not(.hidden) ~ .server-line #serverOpen { display: none; }

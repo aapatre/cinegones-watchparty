@@ -3,6 +3,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
   getConfig: () => ipcRenderer.invoke('config:get'),
+  serverInfo: () => ipcRenderer.invoke('server:info'),
+  serverSave: (url, key) => ipcRenderer.invoke('server:save', url, key),
+  serverClear: () => ipcRenderer.invoke('server:clear'),
   // sidebar size / collapsed state: we tell the main process (which places mpv's window); it answers with the real width
   layoutSet: (state) => ipcRenderer.send('layout:set', state),
   onLayout: (cb) => ipcRenderer.on('layout', (_e, payload) => cb(payload)),

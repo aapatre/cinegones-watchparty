@@ -1010,9 +1010,102 @@
     return Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
   }
 
-  async function connect(code, host) {
-    const cfg = await window.api.getConfig();
-    if (cfg.error) return setStatus('Config error', 'err'), showWarning(cfg.error), false;
+  // ---------- whose server ----------
+  const Invite = window.WatchPartyInvite;
+  async function showServerState() {
+    const info = await window.api.serverInfo();
+    const ref = Invite.refOf(info.url);
+    const text = info.own ? `Your server (${ref})` : info.builtIn ? 'Built-in server' : 'No server yet';
+    $('serverLine').textContent = text + ' ·';
+    $('serverState').textContent = st.inRoom ? `${st.serverName}. Restart the app to change it.` : text;
+    $('serverChange').classList.toggle('hidden', !!st.inRoom);
+    $('serverReset').classList.toggle('hidden', !(info.own && info.builtIn));
+    return info;
+  }
+  async function openServerCard(message) {
+    await showServerState();
+    showSettings(false);
+    $('serverMsg').textContent = message || '';
+    $('lobby').classList.add('hidden');
+    $('serverCard').classList.remove('hidden');
+  }
+  function closeServerCard() {
+    $('serverCard').classList.add('hidden');
+    $('lobby').classList.remove('hidden');
+    showServerState();
+  }
+  // Can a room actually be opened there? Join a throwaway channel and see.
+  async function testServer(url, key) {
+    let client;
+    try {
+      client = window.supabase.createClient(url, key);
+      const channel = client.channel('watchparty:test-' + crypto.randomUUID().slice(0, 8));
+      return await new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(false), 10000);
+        channel.subscribe((status) => {
+          if (status !== 'SUBSCRIBED' && status !== 'CHANNEL_ERROR' && status !== 'TIMED_OUT') return;
+          clearTimeout(timer);
+          resolve(status === 'SUBSCRIBED');
+        });
+      });
+    } catch {
+      return false;
+    } finally {
+      if (client) client.removeAllChannels();
+    }
+  }
+  $('serverOpen').addEventListener('click', () => openServerCard());
+  $('serverChange').addEventListener('click', () => openServerCard());
+  $('serverCancel').addEventListener('click', closeServerCard);
+  $('serverReset').addEventListener('click', async () => {
+    await window.api.serverClear();
+    closeServerCard();
+  });
+  $('serverSave').addEventListener('click', async () => {
+    const url = $('serverUrl').value.trim().replace(/\/$/, '');
+    const key = $('serverKey').value.trim();
+    const bad = window.WatchPartyConfigCheck.problems({ supabaseUrl: url, supabaseAnonKey: key });
+    const kind = window.WatchPartyConfigCheck.keyKind(key);
+    if (bad.length) {
+      $('serverMsg').textContent = kind === 'secret' ? 'That is a secret key. Never share it: paste the publishable key.' : !window.WatchPartyConfigCheck.validUrl(url) ? 'The URL should look like https://abcdefgh.supabase.co' : 'That does not look like a publishable key.';
+      return;
+    }
+    $('serverSave').disabled = true;
+    $('serverMsg').textContent = 'Testing…';
+    const works = await testServer(url, key);
+    const res = works ? await window.api.serverSave(url, key) : { error: 'Could not connect. Check both values, and that the project is not paused.' };
+    $('serverSave').disabled = false;
+    if (res.error) {
+      $('serverMsg').textContent = res.error;
+      return;
+    }
+    $('serverKey').value = '';
+    closeServerCard();
+    setStatus('Server saved', 'ok');
+  });
+  showServerState();
+
+  function showConnectHelp(which) {
+    $('connectHelpText').textContent = {
+      builtin: "Could not reach the built-in server. Check your internet, and allow CinéGones in your antivirus or firewall. If it still fails, the server may be full or offline: you can use your own.",
+      own: 'Could not reach your server. Check your internet and firewall, and that the Supabase project is not paused.',
+      invite: "Could not reach the host's server. Check your internet and firewall, and ask the host whether their project is paused.",
+    }[which];
+    $('connectHelpServer').classList.toggle('hidden', which === 'invite');
+    $('connectHelp').classList.remove('hidden');
+  }
+  $('connectHelpServer').addEventListener('click', () => {
+    $('connectHelp').classList.add('hidden');
+    openServerCard();
+  });
+
+  // "server" comes from a friend's invite and is used for this room only.
+  async function connect(code, host, server) {
+    const base = await window.api.getConfig();
+    const cfg = server ? { ...server, iceServers: base.iceServers, own: true } : base;
+    if (cfg.error) return setStatus('Not connected'), openServerCard('Set up a server to create a room, or join with a friend\'s invite.'), false;
+    st.inviteText = cfg.own ? Invite.make(code, cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
+    st.serverName = server ? "The host's server" : cfg.own ? 'Your server' : 'Built-in server';
 
     st.name = $('name').value.trim() || 'Guest';
     st.code = code;
@@ -1107,21 +1200,26 @@
           resolve(true);
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
           setStatus('Connection problem', 'err');
+          st.client.removeAllChannels(); // stop retrying: the next click starts afresh
+          showConnectHelp(server ? 'invite' : cfg.own ? 'own' : 'builtin');
           resolve(false);
         }
       });
     });
   }
 
-  async function enterRoom(code, host) {
+  async function enterRoom(code, host, server) {
     setStatus('Connecting…');
-    if (!(await connect(code, host))) return;
+    $('connectHelp').classList.add('hidden');
+    if (!(await connect(code, host, server))) return;
+
     $('lobby').classList.add('hidden');
     $('room').classList.remove('hidden');
     $('chatCard').classList.remove('hidden');
     $('callCard').classList.remove('hidden');
     $('roomCode').textContent = code;
     st.inRoom = true;
+    showServerState();
     $('url').disabled = !host;
     $('openUrl').disabled = !host;
     $('hostSettings').classList.toggle('hidden', !host); // only the host decides these
@@ -1155,7 +1253,9 @@
     document.querySelector('.about').scrollIntoView({ block: 'center' });
   });
   $('copyInvite').addEventListener('click', async () => {
-    await window.api.copyText(`Join my CinéGones room with the code ${st.code}`);
+    await window.api.copyText(st.inviteText
+      ? `Join my CinéGones room: copy this whole message into "Room code or invite" and click Join.\n${st.inviteText}`
+      : `Join my CinéGones room with the code ${st.code}`);
     $('copyInvite').textContent = 'Copied';
     setTimeout(() => { $('copyInvite').textContent = 'Invite'; }, 1500);
   });
@@ -1172,8 +1272,10 @@
   });
   $('create').addEventListener('click', () => enterRoom(randomCode(), true));
   $('join').addEventListener('click', () => {
+    const invite = Invite.parse($('code').value);
+    if (invite) return enterRoom(invite.code, false, invite.server);
     const code = $('code').value.trim().toUpperCase();
-    if (code.length !== 5) return setStatus('Enter the 5-character code', 'err');
+    if (code.length !== 5) return setStatus('Check the code or invite', 'err');
     enterRoom(code, false);
   });
 

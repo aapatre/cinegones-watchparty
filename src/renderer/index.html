@@ -20,15 +20,40 @@
           <button id="create" class="wide">Create room (host)</button>
         </div>
         <div class="row">
-          <input id="code" maxlength="5" placeholder="ROOM CODE" />
+          <input id="code" maxlength="800" placeholder="Room code or invite" />
           <button id="join" class="secondary">Join</button>
         </div>
+        <div id="connectHelp" class="connect-help small hidden" role="alert">
+          <p id="connectHelpText"></p>
+          <button id="connectHelpServer" class="secondary small">Use my own server</button>
+        </div>
+        <p class="server-line muted small"><span id="serverLine"></span> <button id="serverOpen" class="link">Use my own server</button></p>
         <p class="credits muted small">
           <span>Made by <button class="link" data-link="website">Antariksh Patre</button></span>
           <span aria-hidden="true">·</span><button id="aboutOpen" class="link">About</button>
           <span aria-hidden="true">·</span><span id="lobbyVersion"></span>
         </p>
       </section>
+      <section id="serverCard" class="card hidden" aria-label="Your own server">
+        <h2>Use your own server</h2>
+        <p class="muted small">Rooms meet through a free Supabase project. Only the host needs one: friends just paste your invite.</p>
+        <ol class="tips">
+          <li>Create a free account and a new project. No tables are needed.</li>
+          <li>In your project, click <b>Connect</b> and copy the Project URL and the <b>publishable</b> key.</li>
+          <li>Paste both here.</li>
+        </ol>
+        <button class="secondary" data-link="supabase">Open Supabase</button>
+        <label>Project URL <input id="serverUrl" placeholder="https://abcdefgh.supabase.co" spellcheck="false" /></label>
+        <label>Publishable key <input id="serverKey" placeholder="sb_publishable_…" spellcheck="false" /></label>
+        <p id="serverMsg" class="small" role="status"></p>
+        <div class="row"><button id="serverSave" class="wide">Test and save</button></div>
+        <div class="row">
+          <button id="serverReset" class="secondary hidden">Use the built-in server</button>
+          <button id="serverCancel" class="secondary">Back</button>
+        </div>
+        <p class="muted small">Never paste a secret key. Supabase may pause a free project after a week without use.</p>
+      </section>
+
       <section id="pickerCard" class="card hidden">
         <h2 id="pickerTitle">What are we watching?</h2>
         <p id="pickerHint" class="muted hidden"></p>
@@ -150,6 +175,8 @@
           <li>Pick the audio language and subtitles here in the sidebar</li>
         </ul>
         </details>
+        <h3>Server</h3>
+        <div class="opt"><span id="serverState" class="muted small"></span><button id="serverChange" class="secondary">Change</button></div>
         <h3>Helper tools</h3>
         <div class="row"><button id="toolsBtn" class="secondary" title="Install or update mpv, yt-dlp and Deno">Install or update</button></div>
         <h3>About</h3>
@@ -213,6 +240,8 @@
   <script src="../shared/tracks.js"></script>
   <script src="../shared/directutil.js"></script>
   <script src="direct.js"></script>
+  <script src="../shared/configcheck.js"></script>
+  <script src="../shared/invite.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>
