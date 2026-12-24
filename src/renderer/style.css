@@ -224,13 +224,21 @@ button.link { background: none; border: 0; padding: 2px 0; color: #FFB547; text-
 button.link:hover { background: none; color: #FFF4E6; }
 .credits { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 6px; margin: 4px 0 0; }
 
-/* ---- your own server ---- */
-#stage #serverCard { width: min(440px, 92%); max-height: 96%; overflow-y: auto; }
-#serverCard h2 { margin-top: 0; text-align: center; font-size: 19px; }
-#serverCard ol { padding-left: 18px; }
+/* ---- your own server: one rhythm, 12px between blocks and 5px between a label and its field ---- */
+#stage #serverCard { width: min(440px, 92%); max-height: 96%; overflow-y: auto; padding: 22px; }
+#serverCard:not(.hidden) { display: flex; flex-direction: column; gap: 12px; }
+#serverCard > * { flex: none; margin: 0; }
+#serverCard h2 { text-align: center; font-size: 19px; }
+#serverCard ol { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+#serverCard label { display: flex; flex-direction: column; gap: 5px; }
+#serverCard label input, #serverCard .row > * { margin: 0; }
+#serverCard [data-link] { align-self: flex-start; }
+#serverMsg:empty { display: none; }
+#serverMsg { text-align: center; color: #ffb547; }
+#serverCard .row { display: flex; gap: 8px; }
+#serverCard .row > button { flex: 1; }
 .server-line { text-align: center; margin: 10px 0 4px; }
 .connect-help { margin-top: 10px; padding: 10px; border: 1px solid #ffb547; border-radius: 8px; text-align: center; }
 .connect-help p { margin: 0 0 8px; }
-#serverCard .row, #serverCard label { margin-top: 8px; }
-#serverCard .row { display: flex; gap: 8px; }
 .connect-help:not(.hidden) ~ .server-line #serverOpen { display: none; }
+#serverCard li { margin: 0; }
