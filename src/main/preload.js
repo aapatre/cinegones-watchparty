@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('api', {
   onLayout: (cb) => ipcRenderer.on('layout', (_e, payload) => cb(payload)),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
   openUpdatePage: () => ipcRenderer.invoke('update:open'),
+  openAboutLink: (name) => ipcRenderer.invoke('about:open', name),
+  appVersion: () => ipcRenderer.invoke('app:version'),
   copyText: (text) => ipcRenderer.send('clipboard:write', text),
   openFileDialog: () => ipcRenderer.invoke('dialog:openFile'),
   mpvLoad: (target) => ipcRenderer.invoke('mpv:load', target),

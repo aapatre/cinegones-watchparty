@@ -995,6 +995,8 @@
     $('updateBar').classList.toggle('hidden', !asked && localStorage.getItem(UPDATE_SKIP_KEY) === r.latest);
   }
   $('updateCheck').addEventListener('click', () => checkForUpdate(true));
+  window.api.appVersion().then((v) => { $('aboutVersion').textContent = v; $('lobbyVersion').textContent = 'v' + v; });
+  for (const b of document.querySelectorAll('[data-link]')) b.addEventListener('click', () => window.api.openAboutLink(b.dataset.link));
   $('updateOpen').addEventListener('click', () => window.api.openUpdatePage());
   $('updateLater').addEventListener('click', () => {
     localStorage.setItem(UPDATE_SKIP_KEY, latestSeen); // quiet until an even newer one
@@ -1147,6 +1149,11 @@
   }
   $('settingsBtn').addEventListener('click', () => showSettings(!document.body.classList.contains('settings')));
   $('toolsBtn').addEventListener('click', () => showSettings(false)); // the tools card opens in the sidebar
+  $('aboutOpen').addEventListener('click', () => {
+    if (sidebar.collapsed) setCollapsed(false); // About lives in the sidebar
+    showSettings(true);
+    document.querySelector('.about').scrollIntoView({ block: 'center' });
+  });
   $('copyInvite').addEventListener('click', async () => {
     await window.api.copyText(`Join my CinéGones room with the code ${st.code}`);
     $('copyInvite').textContent = 'Copied';

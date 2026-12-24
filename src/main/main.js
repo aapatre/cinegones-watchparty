@@ -501,6 +501,16 @@ const update = require('../shared/update');
 ipcMain.handle('update:check', () => update.check(app.getVersion()));
 ipcMain.handle('update:open', () => shell.openExternal(update.PAGE_URL).then(() => true, () => false));
 
+// The About links. The page only names one; the addresses stay here.
+const ABOUT_LINKS = {
+  website: 'https://antariksh.me',
+  linkedin: 'https://linkedin.com/in/aapatre',
+  source: 'https://github.com/aapatre/cinegones-watchparty',
+  license: 'https://github.com/aapatre/cinegones-watchparty/blob/main/LICENSE',
+};
+ipcMain.handle('about:open', (_e, name) => (Object.hasOwn(ABOUT_LINKS, name) ? shell.openExternal(ABOUT_LINKS[name]).then(() => true, () => false) : false));
+ipcMain.handle('app:version', () => app.getVersion());
+
 ipcMain.handle('tools:status', () => ({
   supported: process.platform === 'win32',
   dir: tools.toolsDir(),

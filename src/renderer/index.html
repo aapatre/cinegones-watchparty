@@ -23,6 +23,11 @@
           <input id="code" maxlength="5" placeholder="ROOM CODE" />
           <button id="join" class="secondary">Join</button>
         </div>
+        <p class="credits muted small">
+          <span>Made by <button class="link" data-link="website">Antariksh Patre</button></span>
+          <span aria-hidden="true">·</span><button id="aboutOpen" class="link">About</button>
+          <span aria-hidden="true">·</span><span id="lobbyVersion"></span>
+        </p>
       </section>
       <section id="pickerCard" class="card hidden">
         <h2 id="pickerTitle">What are we watching?</h2>
@@ -145,10 +150,25 @@
           <li>Pick the audio language and subtitles here in the sidebar</li>
         </ul>
         </details>
-        <h3>Updates</h3>
-        <div class="opt"><span id="updateInfo" class="muted"></span><button id="updateCheck" class="secondary">Check</button></div>
         <h3>Helper tools</h3>
         <div class="row"><button id="toolsBtn" class="secondary" title="Install or update mpv, yt-dlp and Deno">Install or update</button></div>
+        <h3>About</h3>
+        <div class="about">
+          <img class="about-mark" src="logo.svg" alt="" width="40" height="40" />
+          <div>
+            <p><b>CinéGones</b> <span id="aboutVersion" class="muted"></span></p>
+            <p class="muted small">Movie night with the gang.</p>
+          </div>
+        </div>
+        <div class="opt"><span id="updateInfo" class="muted small">Updates</span><button id="updateCheck" class="secondary">Check for updates</button></div>
+        <p class="small">Made by Antariksh Patre</p>
+        <p class="links small">
+          <button class="link" data-link="website">Website</button>
+          <button class="link" data-link="linkedin">LinkedIn</button>
+          <button class="link" data-link="source">Source code</button>
+          <button class="link" data-link="license">License</button>
+        </p>
+        <p class="muted small">Free software under the GNU GPL v3 or later, with no warranty.</p>
       </section>
 
       <section id="callCard" class="hidden">
