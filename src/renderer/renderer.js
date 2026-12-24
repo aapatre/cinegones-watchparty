@@ -108,7 +108,7 @@
     $('openFile').textContent = st.isHost ? 'Choose a video file' : 'Open my copy of the file';
     $('openFile').classList.toggle('secondary', file && !!m.stream);
     $('mediaPicker').classList.toggle('hidden', !st.isHost && !file && !loaded);
-    $('pickerTitle').textContent = st.isHost ? 'What are we watching?' : st.changing ? 'The host is changing the video…' : file ? 'Movie time' : 'Waiting for the host to pick a video';
+    $('pickerTitle').textContent = st.isHost ? 'What are we watching?' : st.changing ? 'The host is changing the video…' : file ? 'Movie time' : st.hostOverdue && !hostId() ? 'No host in this room' : 'Waiting for the host to pick a video';
     $('pickerHint').textContent = file ? `The host is playing "${m.name}" (${fmtSize(m.size)}).` : '';
     $('pickerHint').classList.toggle('hidden', !file);
   }
@@ -1099,6 +1099,20 @@
     openServerCard();
   });
 
+  // A friend who typed only a code, while the host uses another server, ends up alone in an empty
+  // room. Say so, after giving the host a moment to show up in the member list.
+  const HOST_WAIT_MS = 5000;
+  function updateHostNotice() {
+    if (st.isHost || !st.hostOverdue) return;
+    const there = !!hostId();
+    if (there) st.sawHost = true;
+    $('noHost').textContent = st.sawHost
+      ? 'The host has left the room.'
+      : "No host found. Check the code. If your friend uses their own server, restart the app and paste their whole invite instead.";
+    $('noHost').classList.toggle('hidden', there);
+    updateMediaUi(); // the card in the middle must agree
+  }
+
   // "server" comes from a friend's invite and is used for this room only.
   async function connect(code, host, server) {
     const base = await window.api.getConfig();
@@ -1172,6 +1186,8 @@
       renderMembers();
       st.direct.refresh();
       showRoute();
+      if (hostId()) st.sawHost = true;
+      updateHostNotice();
     });
     ch.on('presence', { event: 'join' }, ({ key, newPresences }) => {
       if (key === st.clientId || st.seen.has(key)) return;
@@ -1228,6 +1244,7 @@
     updateMediaUi();
     addMessage('', host ? 'Room created. Share the code with your friends.' : 'Joined room ' + code, true);
     if (host) st.heartbeat = setInterval(() => sendState('beat'), HEARTBEAT_MS);
+    else setTimeout(() => { st.hostOverdue = true; updateHostNotice(); }, HOST_WAIT_MS);
   }
 
   $('syncNow').addEventListener('click', syncNow);
