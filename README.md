@@ -10,7 +10,7 @@
 
 **CinéGones** is a desktop watch party for you and your friends. Play a film from your own PC or a link, stay in sync, chat and see each other, all in one window. *Gones* is what people from Lyon call their kids, and by extension each other.
 
-![A film playing next to the room sidebar with chat](docs/images/watching.png)
+![A film playing next to the room sidebar with chat](docs/images/watching.jpg)
 
 ## What it does
 
@@ -23,7 +23,7 @@
 | 💬 **Subtitles for the room** | Add a subtitle file and share it with everyone |
 | 📹 **Video chat** | Cameras and mics for up to 6 people, peer to peer |
 
-## Movie night in three steps
+## Movie night, step by step
 
 **1. Start.** Type your name, then create a room or enter a friend's code.
 
@@ -35,7 +35,9 @@
 
 ![A new room waiting for a film](docs/images/room.png)
 
-<sub>Screenshots are from the app. The film is an original sample picture, placed where the player window sits.</sub>
+**4. See each other.** Join the video chat; faces sit beside the film.
+
+![Video chat in grid layout, with pets standing in for friends](docs/images/call.jpg)
 
 ## Run it yourself
 
@@ -76,6 +78,19 @@ Issues and pull requests are welcome. Run the tests with `npm test`.
 
 ## License
 
-Copyright © 2026 aapatre. CinéGones is free software under the [GNU General Public License v3.0 or later](LICENSE), with no warranty.
+Copyright © 2026 [Antariksh Patre](https://antariksh.me) · [LinkedIn](https://linkedin.com/in/aapatre) · [GitHub](https://github.com/aapatre)
+
+CinéGones is free software under the [GNU General Public License v3.0 or later](LICENSE), with no warranty.
 
 The bundled [Barlow](src/renderer/fonts/OFL.txt) font is under the SIL Open Font License. mpv, yt-dlp and Deno are separate projects with their own licenses, downloaded on your request.
+
+## Screenshot credits
+
+The screenshots show the real app with a still placed where the player window sits, and pets standing in for friends' cameras. Images from Pexels, under the [Pexels License](https://www.pexels.com/license/):
+
+- Film: [Basilica Notre-Dame de Fourvière](https://www.pexels.com/video/scenic-view-of-basilica-notre-dame-de-fourviere-39398455/) by Hamza Yaich
+- Cat: [brown tabby](https://www.pexels.com/photo/selective-focus-photography-of-brown-tabby-cat-290260/) by Pixabay
+- Poodle: [poodle with brown eyes](https://www.pexels.com/photo/poodle-with-brown-eyes-and-fluffy-coat-6947364/) by Skyler Ewing
+- Collie: [border collie](https://www.pexels.com/photo/black-and-white-border-collie-3523317/) by Alotrobo
+
+These images are not covered by the project's GPL license.
