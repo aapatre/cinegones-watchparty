@@ -10,7 +10,7 @@
 
 **CinéGones** is a desktop watch party for you and your friends. Play a film from your own PC or a link, stay in sync, chat and see each other, all in one window. *Gones* is what people from Lyon call their kids, and by extension each other.
 
-![A film playing next to the room sidebar with chat](docs/images/watching.jpg)
+![A film playing beside three friends on video chat (pets standing in) and the room chat](docs/images/call.jpg)
 
 ## What it does
 
@@ -35,9 +35,9 @@
 
 ![A new room waiting for a film](docs/images/room.png)
 
-**4. See each other.** Join the video chat; faces sit beside the film.
+**4. See each other.** Join the video chat; faces sit beside the film, in a stack, a grid or with the speaker shown large.
 
-![Video chat in grid layout, with pets standing in for friends](docs/images/call.jpg)
+![Speaker layout, with one friend shown large](docs/images/speaker.jpg)
 
 ## Run it yourself
 
