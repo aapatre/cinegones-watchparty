@@ -44,8 +44,8 @@
 There is no public installer yet, so build it from source. You need Windows, [Node.js](https://nodejs.org) and a free [Supabase](https://supabase.com) project (no database tables needed).
 
 ```powershell
-git clone https://github.com/aapatre/watchparty.git
-cd watchparty
+git clone https://github.com/aapatre/cinegones-watchparty.git
+cd cinegones-watchparty
 npm install
 copy config.example.json config.json   # add your Project URL and publishable key
 npm start

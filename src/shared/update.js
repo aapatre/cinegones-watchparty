@@ -1,7 +1,7 @@
 'use strict';
 // "Is there a newer version?" The answer comes from the latest GitHub release's tag (v0.1.9).
 // Only the number is used: nothing is downloaded or run.
-const REPO = 'aapatre/watchparty';
+const REPO = 'aapatre/cinegones-watchparty';
 const API_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
 const PAGE_URL = `https://github.com/${REPO}/releases/latest`;
 
