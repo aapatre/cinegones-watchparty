@@ -21,9 +21,11 @@
   .card p { color: var(--muted); font-size: 17px; }
   .center { text-align: center; }
   .wide { grid-column: 1 / -1; }
-  .ico { font: 40px/1 "Segoe UI Emoji"; display: block; margin-bottom: 12px; }
+  .ico { display: block; width: 48px; height: 48px; margin: 0 0 12px; fill: none; stroke: var(--praline); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .center .ico, .flow .ico { margin-left: auto; margin-right: auto; }
   svg, .mark { display: block; margin: 0 auto 12px; }
-  .word { font-size: 46px; font-weight: 500; line-height: 1.1; }
+  .word { font-size: 40px; font-weight: 500; line-height: 62px; }
+  .equation svg.name { display: block; margin: 0 auto; width: auto; }
   .pink { color: var(--praline); } .gold { color: var(--lanterne); }
   .equation { display: flex; align-items: center; justify-content: center; gap: 22px; text-align: center; }
   .equation .op { font-size: 40px; color: var(--muted); }
@@ -33,6 +35,7 @@
   .flow .card { flex: 1; text-align: center; padding: 20px 14px; }
   .flow .arrow { align-self: center; color: var(--praline); font-size: 30px; }
   .num { display: inline-block; width: 34px; height: 34px; line-height: 34px; border-radius: 50%; background: var(--praline); color: #fff; font-weight: 500; margin-bottom: 12px; }
+  .numstar { display: inline-block; width: 20px; height: 20px; margin: 0; vertical-align: -3px; fill: #fff; stroke: none; }
   .how { display: grid; grid-template-columns: 220px 1fr 220px; align-items: center; row-gap: 14px; text-align: center; }
   .pipe { text-align: center; padding: 0 12px; }
   .pipe i { display: block; height: 4px; background: var(--praline); border-radius: 2px; margin: 8px 0; position: relative; font-style: normal; }
@@ -49,9 +52,9 @@
   <h2>Every detail has a story</h2>
   <div class="grid two">
     <div class="card wide equation">
-      <div><div class="word">Ciné</div><small>French for the cinema</small></div>
+      <div><svg class="name" viewBox="40 -770 2010 800" height="62" aria-label="Ciné"><path fill="#fff4e6" fill-rule="evenodd" d="M633 0L727 -509H845L939 0H845Q786 -336 727 0ZM786 -438L754 -372L786 -306L818 -372ZM786 -287L738 -239L786 -191L834 -239Z"/><path fill="#fff4e6" d="M63 -221L63 -480Q63 -548 94 -600Q124 -651 180 -680Q235 -708 307 -708Q379 -708 434 -681Q489 -653 520 -603Q550 -553 550 -487L550 -486Q550 -481 547 -478Q544 -475 540 -475L464 -471Q454 -471 454 -480L454 -483Q454 -547 414 -586Q374 -625 307 -625Q240 -625 200 -586Q159 -547 159 -483L159 -217Q159 -153 200 -114Q240 -75 307 -75Q374 -75 414 -114Q454 -153 454 -217L454 -219Q454 -228 464 -228L540 -224Q550 -224 550 -214Q550 -148 520 -98Q489 -47 434 -19Q379 9 307 9Q235 9 180 -20Q124 -48 94 -101Q63 -153 63 -221ZM1444 -340L1444 -10Q1444 0 1434 0L1358 0Q1348 0 1348 -10L1348 -321Q1348 -371 1319 -402Q1290 -433 1242 -433Q1195 -433 1165 -402Q1135 -371 1135 -322L1135 -10Q1135 0 1125 0L1049 0Q1039 0 1039 -10L1039 -499Q1039 -509 1049 -509L1125 -509Q1135 -509 1135 -499L1135 -463Q1135 -461 1137 -460Q1138 -459 1139 -461Q1182 -516 1266 -516Q1348 -516 1396 -469Q1444 -421 1444 -340ZM1992 -226Q1992 -216 1982 -216L1663 -216Q1659 -216 1659 -212Q1659 -178 1665 -160Q1676 -120 1710 -98Q1743 -75 1794 -75Q1868 -75 1908 -136Q1913 -146 1921 -139L1978 -101Q1985 -95 1981 -88Q1953 -43 1902 -17Q1850 9 1785 9Q1712 9 1662 -23Q1612 -55 1587 -114Q1563 -173 1563 -257Q1563 -330 1574 -368Q1592 -437 1646 -477Q1700 -517 1777 -517Q1878 -517 1928 -467Q1978 -416 1989 -318Q1993 -277 1992 -226ZM1668 -355Q1661 -333 1659 -299Q1659 -295 1663 -295L1892 -295Q1896 -295 1896 -299Q1894 -332 1890 -348Q1880 -387 1851 -411Q1821 -434 1777 -434Q1734 -434 1706 -413Q1678 -391 1668 -355ZM1725 -585L1784 -693Q1787 -700 1796 -700L1863 -700Q1869 -700 1871 -697Q1872 -693 1869 -688L1798 -580Q1793 -573 1786 -573L1733 -573Q1727 -573 1725 -577Q1722 -580 1725 -585Z"/><circle cx="786" cy="-677" r="84" fill="#E0366F"/></svg><small>French for the cinema</small></div>
       <div class="op">+</div>
-      <div><div class="word pink">Gones</div><small>what Lyon calls its kids</small></div>
+      <div><svg class="name" viewBox="2090 -770 2650 800" height="62" aria-label="Gones"><path fill="#e0366f" d="M2103 -222L2103 -478Q2103 -547 2134 -599Q2164 -651 2220 -680Q2275 -708 2347 -708Q2419 -708 2474 -680Q2529 -652 2560 -603Q2590 -553 2590 -491L2590 -480Q2590 -470 2580 -470L2504 -470Q2494 -470 2494 -480L2494 -489Q2494 -549 2454 -587Q2413 -624 2347 -624Q2280 -624 2240 -585Q2199 -546 2199 -481L2199 -219Q2199 -154 2241 -115Q2283 -76 2351 -76Q2417 -76 2456 -111Q2494 -145 2494 -205L2494 -282Q2494 -286 2490 -286L2355 -286Q2345 -286 2345 -296L2345 -358Q2345 -368 2355 -368L2580 -368Q2590 -368 2590 -358L2590 -231Q2590 -116 2525 -54Q2459 8 2347 8Q2275 8 2220 -21Q2164 -49 2134 -102Q2103 -154 2103 -222ZM2721 -134Q2703 -188 2703 -256Q2703 -327 2720 -376Q2742 -442 2797 -480Q2852 -517 2928 -517Q3000 -517 3054 -480Q3107 -442 3130 -377Q3148 -326 3148 -257Q3148 -187 3130 -134Q3108 -67 3054 -30Q3000 8 2927 8Q2853 8 2798 -30Q2743 -67 2721 -134ZM3040 -161Q3051 -199 3051 -255Q3051 -311 3041 -348Q3028 -389 2998 -412Q2968 -434 2925 -434Q2884 -434 2854 -412Q2824 -389 2811 -348Q2800 -313 2800 -255Q2800 -197 2811 -161Q2823 -120 2854 -98Q2884 -75 2927 -75Q2967 -75 2997 -98Q3027 -120 3040 -161ZM3675 -340L3675 -10Q3675 0 3665 0L3589 0Q3579 0 3579 -10L3579 -321Q3579 -371 3550 -402Q3521 -433 3473 -433Q3426 -433 3396 -402Q3366 -371 3366 -322L3366 -10Q3366 0 3356 0L3280 0Q3270 0 3270 -10L3270 -499Q3270 -509 3280 -509L3356 -509Q3366 -509 3366 -499L3366 -463Q3366 -461 3368 -460Q3369 -459 3370 -461Q3413 -516 3497 -516Q3579 -516 3627 -469Q3675 -421 3675 -340ZM4223 -226Q4223 -216 4213 -216L3894 -216Q3890 -216 3890 -212Q3890 -178 3896 -160Q3907 -120 3941 -98Q3974 -75 4025 -75Q4099 -75 4139 -136Q4144 -146 4152 -139L4209 -101Q4216 -95 4212 -88Q4184 -43 4133 -17Q4081 9 4016 9Q3943 9 3893 -23Q3843 -55 3818 -114Q3794 -173 3794 -257Q3794 -330 3805 -368Q3823 -437 3877 -477Q3931 -517 4008 -517Q4109 -517 4159 -467Q4209 -416 4220 -318Q4224 -277 4223 -226ZM3899 -355Q3892 -333 3890 -299Q3890 -295 3894 -295L4123 -295Q4127 -295 4127 -299Q4125 -332 4121 -348Q4111 -387 4082 -411Q4052 -434 4008 -434Q3965 -434 3937 -413Q3909 -391 3899 -355ZM4318 -131L4318 -142Q4318 -152 4328 -152L4400 -152Q4410 -152 4410 -142L4410 -137Q4410 -109 4441 -88Q4471 -67 4518 -67Q4563 -67 4591 -87Q4619 -106 4619 -136Q4619 -165 4593 -180Q4567 -194 4509 -210Q4452 -226 4414 -243Q4375 -259 4349 -290Q4322 -320 4322 -368Q4322 -435 4375 -475Q4427 -514 4514 -514Q4572 -514 4617 -496Q4661 -477 4685 -444Q4709 -411 4709 -370L4709 -367Q4709 -357 4699 -357L4629 -357Q4619 -357 4619 -367L4619 -370Q4619 -399 4591 -419Q4562 -438 4513 -438Q4469 -438 4442 -421Q4414 -404 4414 -375Q4414 -346 4441 -331Q4467 -316 4526 -299Q4584 -283 4623 -268Q4661 -252 4688 -222Q4715 -191 4715 -142Q4715 -74 4662 -34Q4608 6 4519 6Q4459 6 4414 -12Q4368 -30 4343 -62Q4318 -93 4318 -131Z"/></svg><small>what Lyon calls its kids</small></div>
       <div class="op">=</div>
       <div><div class="word gold">the gang's cinema</div><small>movie night with your people</small></div>
     </div>
@@ -92,12 +95,12 @@
   <div class="kicker">What it does</div>
   <h2>One window for the whole night</h2>
   <div class="grid three">
-    <div class="card"><span class="ico">🎬</span><h3>Plays anything</h3><p>MKV, x265, AV1, DTS, styled subtitles and YouTube links, through mpv</p></div>
-    <div class="card"><span class="ico">⏱️</span><h3>Stays in sync</h3><p>Play, pause and seek go straight between host and friends</p></div>
-    <div class="card"><span class="ico">📡</span><h3>Streams from your PC</h3><p>No file? Watch the host's, untouched</p></div>
-    <div class="card"><span class="ico">🎧</span><h3>Your own tracks</h3><p>Everyone picks their own audio language and subtitles</p></div>
-    <div class="card"><span class="ico">💬</span><h3>Shared subtitles</h3><p>Add a file and the whole room gets it</p></div>
-    <div class="card"><span class="ico">📹</span><h3>Video chat</h3><p>Cameras and mics for up to 6 people, with chat</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 20h34v21H7zM7 20l-1-8 33-6 2 8z"/><path d="M15 10l5 7M26 8l5 7"/></svg><h3>Plays anything</h3><p>MKV, x265, AV1, DTS, styled subtitles and YouTube links, through mpv</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="27" r="16"/><path d="M24 27V17M19 5h10M24 5v6M37 13l3-3"/></svg><h3>Stays in sync</h3><p>Play, pause and seek go straight between host and friends</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="20" r="4"/><path d="M24 24v18M15 42h18M14 30a14 14 0 0 1 0-20M34 30a14 14 0 0 0 0-20"/></svg><h3>Streams from your PC</h3><p>No file? Watch the host's, untouched</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M9 31v-6a15 15 0 0 1 30 0v6"/><path d="M9 29h7v12H9zM32 29h7v12h-7z"/></svg><h3>Your own tracks</h3><p>Everyone picks their own audio language and subtitles</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 9h34v24H21l-9 8v-8H7zM15 18h18M15 25h11"/></svg><h3>Shared subtitles</h3><p>Add a file and the whole room gets it</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 14h26v20H5zM31 21l12-7v20l-12-7"/></svg><h3>Video chat</h3><p>Cameras and mics for up to 6 people, with chat</p></div>
     <div class="card wide center"><h3><span class="gold">Your own server</span></h3><p>Plug in a free Supabase project from the app. Friends just paste your invite.</p></div>
   </div>
 </section>
@@ -106,13 +109,13 @@
   <div class="kicker">Movie night</div>
   <h2>Four steps to the opening scene</h2>
   <div class="flow">
-    <div class="card"><span class="num">1</span><span class="ico">🚪</span><h3>Start</h3><p>Type your name and create a room</p></div>
+    <div class="card"><span class="num">1</span><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 43V6h22v37M7 43h34"/><circle cx="29" cy="25" r="1.5"/></svg><h3>Start</h3><p>Type your name and create a room</p></div>
     <span class="arrow">›</span>
-    <div class="card"><span class="num">2</span><span class="ico">✉️</span><h3>Invite</h3><p>Click Invite and send what it copies</p></div>
+    <div class="card"><span class="num">2</span><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 12h36v26H6zM6 13l18 15 18-15"/></svg><h3>Invite</h3><p>Click Invite and send what it copies</p></div>
     <span class="arrow">›</span>
-    <div class="card"><span class="num">3</span><span class="ico">🍿</span><h3>Pick a film</h3><p>A file or a link. Friends open theirs or watch your stream</p></div>
+    <div class="card"><span class="num">3</span><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 21l4 22h16l4-22zM20 22l2 20M28 22l-2 20"/><path d="M12 21a6 6 0 0 1 5-10 7 7 0 0 1 14 0 6 6 0 0 1 5 10"/></svg><h3>Pick a film</h3><p>A file or a link. Friends open theirs or watch your stream</p></div>
     <span class="arrow">›</span>
-    <div class="card"><span class="num">4</span><span class="ico">👋</span><h3>Say hello</h3><p>Join video chat: stack, grid or speaker view</p></div>
+    <div class="card"><span class="num">4</span><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="16" cy="17" r="7"/><circle cx="34" cy="20" r="6"/><path d="M4 41c1-9 6-13 12-13s11 4 12 13M31 30c7-1 12 3 13 10"/></svg><h3>Say hello</h3><p>Join video chat: stack, grid or speaker view</p></div>
   </div>
 </section>
 
@@ -126,7 +129,7 @@
     <span class="arrow">›</span>
     <div class="card"><span class="num">3</span><h3>Test and save</h3><p>Never use the secret key: the app refuses it</p></div>
     <span class="arrow">›</span>
-    <div class="card dash"><span class="num">★</span><h3>Friends</h3><p>Paste your invite. Nothing else to do</p></div>
+    <div class="card dash"><span class="num"><svg class="numstar" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z"/></svg></span><h3>Friends</h3><p>Paste your invite. Nothing else to do</p></div>
   </div>
 </section>
 
@@ -137,9 +140,9 @@
     <div></div>
     <div class="card dash"><h3 class="gold">Supabase</h3><p>Helps you find each other, carries the chat, and is the fallback for sync</p></div>
     <div></div>
-    <div class="card"><span class="ico">🖥️</span><h3>Host</h3><p>mpv plays the film</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 8h36v25H6zM16 42h16M24 33v9"/></svg><h3>Host</h3><p>mpv plays the film</p></div>
     <div class="pipe">sync · film stream<i></i>cameras and mics</div>
-    <div class="card"><span class="ico">🧑‍🤝‍🧑</span><h3>Friends</h3><p>mpv plays along</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="16" cy="17" r="7"/><circle cx="34" cy="20" r="6"/><path d="M4 41c1-9 6-13 12-13s11 4 12 13M31 30c7-1 12 3 13 10"/></svg><h3>Friends</h3><p>mpv plays along</p></div>
     <div></div>
     <div><p class="pink">direct, over WebRTC</p></div>
     <div></div>
@@ -150,10 +153,10 @@
   <div class="kicker">Before you press play</div>
   <h2>Good to know</h2>
   <div class="grid two">
-    <div class="card"><span class="ico">🎧</span><h3>Wear headphones</h3><p>Or friends hear the film twice in video chat</p></div>
-    <div class="card"><span class="ico">🔑</span><h3>Invite people you trust</h3><p>Anyone with the code or invite can join. An invite also lets them use your server</p></div>
-    <div class="card"><span class="ico">📶</span><h3>Streaming uses your upload</h3><p>Up to 5 friends at once</p></div>
-    <div class="card"><span class="ico">🧱</span><h3>Strict networks</h3><p>May need a relay (TURN) server for video chat and streaming</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M9 31v-6a15 15 0 0 1 30 0v6"/><path d="M9 29h7v12H9zM32 29h7v12h-7z"/></svg><h3>Wear headphones</h3><p>Or friends hear the film twice in video chat</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="15" cy="24" r="9"/><path d="M24 24h19M36 24v8M43 24v6"/></svg><h3>Invite people you trust</h3><p>Anyone with the code or invite can join. An invite also lets them use your server</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 42v-8M20 42V26M30 42V17M40 42V7"/></svg><h3>Streaming uses your upload</h3><p>Up to 5 friends at once</p></div>
+    <div class="card"><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 10h36v28H6zM6 19h36M6 29h36M18 10v9M30 19v10M18 29v9"/></svg><h3>Strict networks</h3><p>May need a relay (TURN) server for video chat and streaming</p></div>
   </div>
 </section>
 
