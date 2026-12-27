@@ -28,9 +28,13 @@
 
 ![Speaker layout, with one friend shown large](docs/images/speaker.jpg)
 
+## Download
+
+Get the **alpha** for Windows or macOS from the [releases page](https://github.com/aapatre/cinegones-watchparty/releases). It has no server inside, so the host [connects one](#connect-a-server) first. The macOS build hasn't been tried on a real Mac yet.
+
 ## Run it yourself
 
-No public installer yet. You need Windows and [Node.js](https://nodejs.org):
+To run from source on Windows, you need [Node.js](https://nodejs.org):
 
 ```powershell
 git clone https://github.com/aapatre/cinegones-watchparty.git
