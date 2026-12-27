@@ -1,0 +1,29 @@
+# Builds the Windows installer on GitHub's Windows runners. No server is baked in, so nothing
+# private is in it. Download the result from the run's page, under "Artifacts".
+name: windows
+on:
+  push:
+    branches: [main, chore/windows-build]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist -- --publish never
+        env:
+          WP_GENERIC_BUILD: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cinegones-windows
+          path: dist/CineGones-*-Setup.exe
