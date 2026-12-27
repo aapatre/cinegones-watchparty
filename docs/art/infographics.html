@@ -12,6 +12,9 @@
   h2 { font-size: 34px; text-align: center; }
   .kicker { text-align: center; color: var(--lanterne); letter-spacing: .22em; text-transform: uppercase; font-size: 15px; margin-bottom: 6px; }
   h2 + .grid, h2 + .flow, h2 + .how { margin-top: 26px; }
+  h2.hero { font-size: 44px; color: var(--lanterne); line-height: 1.2; }
+  .kicker.sub { color: #a9a2c9; font-size: 13px; margin: 4px 0 0; }
+  .kicker.sub + * { margin-top: 26px; }
   .grid { display: grid; gap: 14px; }
   .two { grid-template-columns: 1fr 1fr; }
   .three { grid-template-columns: repeat(3, 1fr); }
@@ -48,8 +51,8 @@
 </style>
 
 <section id="lyon">
-  <div class="kicker">Made in the spirit of Lyon</div>
-  <h2>Every detail has a story</h2>
+  <h2 class="hero">Made in the spirit of Lyon</h2>
+  <div class="kicker sub">Every detail has a story</div>
   <div class="grid two">
     <div class="card wide equation">
       <div><svg class="name" viewBox="40 -770 2010 800" height="62" aria-label="Ciné"><path fill="#fff4e6" fill-rule="evenodd" d="M633 0L727 -509H845L939 0H845Q786 -336 727 0ZM786 -438L754 -372L786 -306L818 -372ZM786 -287L738 -239L786 -191L834 -239Z"/><path fill="#fff4e6" d="M63 -221L63 -480Q63 -548 94 -600Q124 -651 180 -680Q235 -708 307 -708Q379 -708 434 -681Q489 -653 520 -603Q550 -553 550 -487L550 -486Q550 -481 547 -478Q544 -475 540 -475L464 -471Q454 -471 454 -480L454 -483Q454 -547 414 -586Q374 -625 307 -625Q240 -625 200 -586Q159 -547 159 -483L159 -217Q159 -153 200 -114Q240 -75 307 -75Q374 -75 414 -114Q454 -153 454 -217L454 -219Q454 -228 464 -228L540 -224Q550 -224 550 -214Q550 -148 520 -98Q489 -47 434 -19Q379 9 307 9Q235 9 180 -20Q124 -48 94 -101Q63 -153 63 -221ZM1444 -340L1444 -10Q1444 0 1434 0L1358 0Q1348 0 1348 -10L1348 -321Q1348 -371 1319 -402Q1290 -433 1242 -433Q1195 -433 1165 -402Q1135 -371 1135 -322L1135 -10Q1135 0 1125 0L1049 0Q1039 0 1039 -10L1039 -499Q1039 -509 1049 -509L1125 -509Q1135 -509 1135 -499L1135 -463Q1135 -461 1137 -460Q1138 -459 1139 -461Q1182 -516 1266 -516Q1348 -516 1396 -469Q1444 -421 1444 -340ZM1992 -226Q1992 -216 1982 -216L1663 -216Q1659 -216 1659 -212Q1659 -178 1665 -160Q1676 -120 1710 -98Q1743 -75 1794 -75Q1868 -75 1908 -136Q1913 -146 1921 -139L1978 -101Q1985 -95 1981 -88Q1953 -43 1902 -17Q1850 9 1785 9Q1712 9 1662 -23Q1612 -55 1587 -114Q1563 -173 1563 -257Q1563 -330 1574 -368Q1592 -437 1646 -477Q1700 -517 1777 -517Q1878 -517 1928 -467Q1978 -416 1989 -318Q1993 -277 1992 -226ZM1668 -355Q1661 -333 1659 -299Q1659 -295 1663 -295L1892 -295Q1896 -295 1896 -299Q1894 -332 1890 -348Q1880 -387 1851 -411Q1821 -434 1777 -434Q1734 -434 1706 -413Q1678 -391 1668 -355ZM1725 -585L1784 -693Q1787 -700 1796 -700L1863 -700Q1869 -700 1871 -697Q1872 -693 1869 -688L1798 -580Q1793 -573 1786 -573L1733 -573Q1727 -573 1725 -577Q1722 -580 1725 -585Z"/><circle cx="786" cy="-677" r="84" fill="#E0366F"/></svg><small>French for the cinema</small></div>

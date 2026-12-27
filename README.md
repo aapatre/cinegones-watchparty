@@ -12,9 +12,7 @@
 
 ![A film playing beside three friends on video chat (pets standing in) and the room chat](docs/images/call.jpg)
 
-## Made in the spirit of Lyon
-
-<p align="center"><img src="docs/images/info-lyon.png" alt="Cine, French for cinema, plus Gones, Lyon's word for its kids, means the gang's cinema. The arch is a traboule, a hidden passageway. The letter i is Fourviere's metal tower. The Lumiere brothers filmed in Lyon in 1895. Colours: Nuit, Praline, Lanterne and Creme." width="100%"></p>
+<p align="center"><img src="docs/images/info-lyon.png" alt="Made in the spirit of Lyon. Cine, French for cinema, plus Gones, Lyon's word for its kids, means the gang's cinema. The arch is a traboule, a hidden passageway. The letter i is Fourviere's metal tower. The Lumiere brothers filmed in Lyon in 1895. Colours: Nuit, Praline, Lanterne and Creme." width="100%"></p>
 
 ## What it does
 
