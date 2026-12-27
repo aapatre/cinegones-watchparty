@@ -95,8 +95,25 @@ function knownLocations(id, env) {
   return list.filter(Boolean);
 }
 
+// macOS and Linux: the helpers come from a package manager. An app started from Finder or a menu
+// does not get the terminal's PATH, so the usual folders are checked too.
+const UNIX_EXE = { mpv: 'mpv', ytdlp: 'yt-dlp', deno: 'deno' };
+function unixLocations(id, env) {
+  const home = env.HOME || os.homedir();
+  const dirs = ['/opt/homebrew/bin', '/usr/local/bin', '/opt/local/bin', '/usr/bin', `${home}/.local/bin`, `${home}/.deno/bin`];
+  const list = dirs.map((d) => path.join(d, UNIX_EXE[id]));
+  if (id === 'mpv') list.push('/Applications/mpv.app/Contents/MacOS/mpv', path.join(home, 'Applications/mpv.app/Contents/MacOS/mpv'));
+  return list;
+}
+
 // -> { found, path, source: 'config' | 'managed' | 'system' }
-function findTool(id, { cfg = {}, env = process.env } = {}) {
+function findTool(id, { cfg = {}, env = process.env, platform = process.platform } = {}) {
+  if (platform !== 'win32') {
+    const own = id === 'mpv' && (env.MPV_PATH || cfg.mpvPath);
+    if (own && path.isAbsolute(own) && isFile(own)) return { found: true, path: own, source: 'config' };
+    const hit = whichInPath(UNIX_EXE[id], envPathValue(env)) || unixLocations(id, env).find(isFile);
+    return hit ? { found: true, path: hit, source: 'system' } : { found: false };
+  }
   const managed = managedPath(id, toolsDir(env));
   if (managedOnly(env)) return isFile(managed) ? { found: true, path: managed, source: 'managed' } : { found: false };
   if (id === 'mpv') {
@@ -110,9 +127,9 @@ function findTool(id, { cfg = {}, env = process.env } = {}) {
   return { found: false };
 }
 
-function resolveAll(cfg = {}, env = process.env) {
+function resolveAll(cfg = {}, env = process.env, platform = process.platform) {
   const out = {};
-  for (const id of Object.keys(TOOLS)) out[id] = findTool(id, { cfg, env });
+  for (const id of Object.keys(TOOLS)) out[id] = findTool(id, { cfg, env, platform });
   return out;
 }
 
@@ -148,14 +165,14 @@ function writeVersions(dir, data) {
   fs.writeFileSync(versionsFile(dir), JSON.stringify(data, null, 2));
 }
 
-function status(cfg = {}, env = process.env) {
+function status(cfg = {}, env = process.env, platform = process.platform) {
   const versions = readVersions(toolsDir(env));
   return Object.values(TOOLS).map((t) => ({
     id: t.id,
     name: t.name,
     purpose: t.purpose,
     required: !!t.required,
-    ...findTool(t.id, { cfg, env }),
+    ...findTool(t.id, { cfg, env, platform }),
     version: (versions[t.id] && versions[t.id].version) || null,
   }));
 }

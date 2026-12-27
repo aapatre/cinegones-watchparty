@@ -11,6 +11,12 @@ Setup, installer, features, internals and security notes. For the short version 
 
 No database tables are needed: rooms are Realtime Broadcast/Presence channels named by room code.
 
+## macOS (experimental, never run on a Mac yet)
+
+The video plays in mpv's own window. Helpers come from [Homebrew](https://brew.sh): `brew install mpv yt-dlp deno`.
+
+The `macos` workflow on GitHub builds `.dmg` files for Apple Silicon (`arm64`) and Intel (`x64`) Macs, with no server inside: hosts add their own, friends join by invite. The app is only ad-hoc signed, so macOS blocks it the first time: allow it under *System Settings → Privacy & Security → Open Anyway*. See [TESTING.md](TESTING.md).
+
 ## Using your own server
 
 No rebuild is needed to use another Supabase project. On the start screen, choose **Use my own server**, paste the Project URL and the **publishable** key, and click **Test and save** (secret keys are refused). It is stored in `server.json` in the app's data folder and overrides the built-in one; *Use the built-in server* removes it.

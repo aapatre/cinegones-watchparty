@@ -242,3 +242,5 @@ button.link:hover { background: none; color: #FFF4E6; }
 .connect-help p { margin: 0 0 8px; }
 .connect-help:not(.hidden) ~ .server-line #serverOpen { display: none; }
 #serverCard li { margin: 0; }
+#toolsCommand { display: block; margin-bottom: 8px; padding: 10px; border: 1px solid #2e2850; border-radius: 8px; background: #13101f; user-select: all; text-align: center; }
+#toolsManual .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }

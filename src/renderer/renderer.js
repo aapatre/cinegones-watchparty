@@ -169,7 +169,7 @@
   $('sideHide').onclick = () => setCollapsed(true);
   $('railShow').onclick = () => setCollapsed(false);
   document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') {
       e.preventDefault();
       setCollapsed(!sidebar.collapsed);
     }
@@ -764,8 +764,11 @@
     }
     const missing = s.tools.filter((t) => !t.found);
     const managed = s.tools.filter((t) => t.source === 'managed');
-    $('toolsIntro').textContent = !s.supported
-      ? 'Install mpv, yt-dlp and Deno with your system\'s package manager, then restart CinéGones.'
+    const mac = s.platform === 'darwin';
+    $('toolsIntro').textContent = !s.supported && missing.length
+      ? mac
+        ? 'CinéGones needs a few free helper programs. Install them with Homebrew: paste this command into Terminal, then click Check again.'
+        : 'Install mpv, yt-dlp and Deno with your system\'s package manager, then click Check again.'
       : missing.length
         ? 'CinéGones needs a few free helper programs. With your OK, it downloads the ones that are not installed yet.'
         : 'Everything CinéGones needs is installed.';
@@ -777,14 +780,22 @@
     $('toolsUpdate').classList.toggle('hidden', !s.supported || !managed.length || tl.busy);
     // Setup screen: while a helper is missing, this card covers the window and no room can be
     // opened. If a download fails but the player itself is there, offer to carry on without links.
-    const gate = s.supported && missing.length > 0 && !tl.skipped;
+    const gate = missing.length > 0 && !tl.skipped;
+    // Where CinéGones cannot download them itself, show how to.
+    const manual = !s.supported && missing.length > 0;
+    $('toolsManual').classList.toggle('hidden', !manual);
+    const names = { mpv: 'mpv', ytdlp: 'yt-dlp', deno: 'deno' };
+    $('toolsCommand').textContent = mac ? `brew install ${missing.map((t) => names[t.id]).join(' ')}` : '';
+    $('toolsCommand').classList.toggle('hidden', !mac);
+    $('toolsCopy').classList.toggle('hidden', !mac);
+    document.querySelector('[data-link="brew"]').classList.toggle('hidden', !mac);
     if (gate) {
       $('toolsCard').classList.remove('hidden');
       document.body.classList.add('setup');
     }
     $('create').disabled = gate;
     $('join').disabled = gate;
-    const canSkip = gate && tl.failed && !missing.some((t) => t.id === 'mpv');
+    const canSkip = gate && (tl.failed || manual) && !missing.some((t) => t.id === 'mpv');
     $('toolsLater').textContent = tl.busy ? 'Cancel' : canSkip ? 'Continue without web links' : 'Close';
     $('toolsLater').classList.toggle('hidden', gate && !tl.busy && !canSkip);
     $('toolsInstall').textContent = tl.failed ? 'Try again' : 'Download and install';
@@ -896,6 +907,17 @@
     toolsMessage(`Up to date. ${notes.join('. ')}`.trim());
   });
 
+  $('toolsCopy').addEventListener('click', async () => {
+    await window.api.copyText($('toolsCommand').textContent);
+    toolsMessage('Copied. Paste it into Terminal.');
+  });
+  $('toolsRecheck').addEventListener('click', async () => {
+    const s = await refreshTools();
+    const left = s.tools.filter((t) => !t.found).map((t) => t.name);
+    toolsMessage(left.length ? `Still missing: ${left.join(', ')}` : 'All set. You can play videos now.');
+    if (!left.length) setTimeout(closeTools, 2500);
+  });
+
   $('toolsLater').addEventListener('click', () => {
     if (tl.busy) return window.api.toolsCancel();
     if (document.body.classList.contains('setup')) {
@@ -912,7 +934,7 @@
 
   // Every launch: if anything is missing, show the setup screen before a room can be opened.
   refreshTools().then((s) => {
-    if (s.supported && s.tools.some((t) => !t.found)) openTools();
+    if (s.tools.some((t) => !t.found)) openTools();
   });
 
   // ---------- opening media ----------
@@ -921,7 +943,9 @@
   function noteGlue(res) {
     if (!res || res.glued !== false || st.glueNoted) return;
     st.glueNoted = true;
-    addMessage('', 'The video opened in its own window because the app could not attach it. If you use an antivirus, it may have blocked a file in CinéGones\'s folder (koffi): allow it and restart. Everything else works as usual.', true);
+    addMessage('', tl.status && tl.status.platform !== 'win32'
+      ? 'The video plays in its own window. Its controls work for the room as usual.'
+      : 'The video opened in its own window because the app could not attach it. If you use an antivirus, it may have blocked a file in CinéGones\'s folder (koffi): allow it and restart. Everything else works as usual.', true);
   }
 
   async function loadMedia(target, hostMedia, localFile) {

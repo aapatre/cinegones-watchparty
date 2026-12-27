@@ -84,37 +84,58 @@ test('getPlans reports failures per tool instead of failing everything', async (
 // ---------- finding tools ----------
 test('lookup order: config path, then CinéGones copy, then PATH; test switch ignores the rest', () => {
   const dir = tmpDir(), sys = tmpDir();
+  const win = { platform: 'win32' };
   try {
     // Point every well-known location at an empty temp folder so the real PC cannot leak in.
     const env = { WATCHPARTY_TOOLS_DIR: dir, Path: sys, ProgramFiles: dir, LOCALAPPDATA: dir, USERPROFILE: dir };
-    assert.equal(tools.findTool('ytdlp', { env }).found, false);
+    assert.equal(tools.findTool('ytdlp', { env, ...win }).found, false);
     fs.writeFileSync(path.join(sys, 'yt-dlp.exe'), 'x');
-    assert.deepEqual(tools.findTool('ytdlp', { env }), { found: true, path: path.join(sys, 'yt-dlp.exe'), source: 'system' });
+    assert.deepEqual(tools.findTool('ytdlp', { env, ...win }), { found: true, path: path.join(sys, 'yt-dlp.exe'), source: 'system' });
     fs.mkdirSync(path.join(dir, 'bin'));
     fs.writeFileSync(path.join(dir, 'bin', 'yt-dlp.exe'), 'x');
-    assert.equal(tools.findTool('ytdlp', { env }).source, 'managed', 'our own copy beats the one on PATH');
+    assert.equal(tools.findTool('ytdlp', { env, ...win }).source, 'managed', 'our own copy beats the one on PATH');
     const cfgMpv = path.join(sys, 'mine.exe');
     fs.writeFileSync(cfgMpv, 'x');
-    assert.deepEqual(tools.findTool('mpv', { env, cfg: { mpvPath: cfgMpv } }), { found: true, path: cfgMpv, source: 'config' });
-    assert.equal(tools.findTool('mpv', { env: { ...env, MPV_PATH: cfgMpv } }).source, 'config');
+    assert.deepEqual(tools.findTool('mpv', { env, ...win, cfg: { mpvPath: cfgMpv } }), { found: true, path: cfgMpv, source: 'config' });
+    assert.equal(tools.findTool('mpv', { env: { ...env, MPV_PATH: cfgMpv }, ...win }).source, 'config');
     // a bare "mpv" in config means "look on PATH", not an explicit file
-    assert.equal(tools.findTool('mpv', { env, cfg: { mpvPath: 'mpv' } }).found, false);
+    assert.equal(tools.findTool('mpv', { env, ...win, cfg: { mpvPath: 'mpv' } }).found, false);
     const only = { ...env, WATCHPARTY_MANAGED_ONLY: '1' };
-    assert.equal(tools.findTool('ytdlp', { env: only }).source, 'managed');
+    assert.equal(tools.findTool('ytdlp', { env: only, ...win }).source, 'managed');
     fs.rmSync(path.join(dir, 'bin', 'yt-dlp.exe'));
-    assert.equal(tools.findTool('ytdlp', { env: only }).found, false, 'PATH is ignored in managed-only mode');
+    assert.equal(tools.findTool('ytdlp', { env: only, ...win }).found, false, 'PATH is ignored in managed-only mode');
   } finally {
     rm(dir);
     rm(sys);
   }
 });
 
+test('on macOS the helpers are found on PATH or where Homebrew and Deno put them', () => {
+  const home = tmpDir(), sys = tmpDir();
+  try {
+    const env = { HOME: home, PATH: sys };
+    const mac = { platform: 'darwin' };
+    fs.writeFileSync(path.join(sys, 'mpv'), 'x');
+    assert.deepEqual(tools.findTool('mpv', { env, ...mac }), { found: true, path: path.join(sys, 'mpv'), source: 'system' });
+    fs.mkdirSync(path.join(home, '.deno', 'bin'), { recursive: true });
+    fs.writeFileSync(path.join(home, '.deno', 'bin', 'deno'), 'x');
+    const deno = tools.findTool('deno', { env: { HOME: home, PATH: '' }, ...mac });
+    assert.equal(deno.found, true); // a Deno installed by Homebrew on this computer counts too
+    assert.equal(tools.status({}, env, 'darwin').find((t) => t.id === 'mpv').source, 'system');
+  } finally {
+    rm(home);
+    rm(sys);
+  }
+});
+
 test('buildEnv puts the yt-dlp and Deno folders first on PATH (keeping the key spelling)', () => {
+  const bin = path.join(path.sep, 't', 'bin');
+  const system = path.join(path.sep, 'sys');
   const env = tools.buildEnv(
-    { mpv: { found: true, path: 'C:\\m\\mpv.exe' }, ytdlp: { found: true, path: 'C:\\t\\bin\\yt-dlp.exe' }, deno: { found: true, path: 'C:\\t\\bin\\deno.exe' } },
-    { Path: 'C:\\Windows', Other: '1' },
+    { mpv: { found: true, path: path.join(path.sep, 'm', 'mpv') }, ytdlp: { found: true, path: path.join(bin, 'yt-dlp') }, deno: { found: true, path: path.join(bin, 'deno') } },
+    { Path: system, Other: '1' },
   );
-  assert.equal(env.Path, ['C:\\t\\bin', 'C:\\Windows'].join(path.delimiter));
+  assert.equal(env.Path, [bin, system].join(path.delimiter));
   assert.equal(env.PATH, undefined, 'no second PATH key that could shadow the first');
   assert.equal(env.Other, '1');
   assert.deepEqual(tools.buildEnv({ ytdlp: { found: false } }, { Path: 'x' }), { Path: 'x' });
@@ -274,7 +295,7 @@ test('installMany keeps going after one fails and honours cancel', async () => {
   }
 });
 
-test('the bundled 7-Zip really unpacks an archive', async () => {
+test('the bundled 7-Zip really unpacks an archive', { skip: process.platform !== 'win32' && 'only the Windows installer unpacks archives' }, async () => {
   const dir = tmpDir();
   try {
     fs.mkdirSync(path.join(dir, 'src'));

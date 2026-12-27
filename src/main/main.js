@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, clipboard, dialog, screen, session, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, clipboard, dialog, screen, session, systemPreferences, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -263,9 +263,14 @@ const isOurPage = (u) => typeof u === 'string' && u.split(/[?#]/)[0].toLowerCase
 
 function setupPermissions() {
   const ses = session.defaultSession;
-  ses.setPermissionRequestHandler((_wc, permission, callback, details) => {
+  ses.setPermissionRequestHandler(async (_wc, permission, callback, details) => {
     const types = (details && details.mediaTypes) || [];
-    callback(permission === 'media' && isOurPage(details && details.requestingUrl) && types.every((t) => t === 'audio' || t === 'video'));
+    const ok = permission === 'media' && isOurPage(details && details.requestingUrl) && types.every((t) => t === 'audio' || t === 'video');
+    // macOS also has to allow the camera and microphone; this shows its question the first time.
+    if (ok && process.platform === 'darwin') {
+      for (const t of types) await systemPreferences.askForMediaAccess(t === 'video' ? 'camera' : 'microphone').catch(() => {});
+    }
+    callback(ok);
   });
   ses.setPermissionCheckHandler((_wc, permission, _origin, details) => permission === 'media' && isOurPage(details && details.requestingUrl));
 }
@@ -552,12 +557,14 @@ const ABOUT_LINKS = {
   source: 'https://github.com/aapatre/cinegones-watchparty',
   license: 'https://github.com/aapatre/cinegones-watchparty/blob/main/LICENSE',
   supabase: 'https://supabase.com/dashboard',
+  brew: 'https://brew.sh',
 };
 ipcMain.handle('about:open', (_e, name) => (Object.hasOwn(ABOUT_LINKS, name) ? shell.openExternal(ABOUT_LINKS[name]).then(() => true, () => false) : false));
 ipcMain.handle('app:version', () => app.getVersion());
 
 ipcMain.handle('tools:status', () => ({
-  supported: process.platform === 'win32',
+  supported: process.platform === 'win32', // can CinéGones download the helpers itself?
+  platform: process.platform,
   dir: tools.toolsDir(),
   tools: tools.status(toolsConfig()),
 }));
