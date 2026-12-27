@@ -61,7 +61,7 @@ Built with Electron, mpv, WebRTC and Supabase Realtime. [Detailed guide](docs/DE
 
 ## FAQ
 
-<p align="center"><img src="docs/images/info-faq.png" alt="Free and open source. Friends need no account or copy of the film. Films go only to friends, or through your relay. No host in this room: paste the whole invite. Others see your name, messages, camera, mic and possibly IP address. Subscription streams do not play. Windows only for now. Unknown publisher: not code-signed yet." width="100%"></p>
+<p align="center"><img src="docs/images/info-faq.png" alt="Free and open source. Friends need no account or copy of the film. Films go only to friends, or through your relay. No host in this room: paste the whole invite. Others see your name, messages, camera, mic and possibly IP address. Windows only for now. Unknown publisher: not code-signed yet." width="100%"></p>
 
 ## License
 
