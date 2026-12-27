@@ -22,7 +22,7 @@
   .center { text-align: center; }
   .wide { grid-column: 1 / -1; }
   .ico { font: 40px/1 "Segoe UI Emoji"; display: block; margin-bottom: 12px; }
-  svg { display: block; margin: 0 auto 12px; }
+  svg, .mark { display: block; margin: 0 auto 12px; }
   .word { font-size: 46px; font-weight: 500; line-height: 1.1; }
   .pink { color: var(--praline); } .gold { color: var(--lanterne); }
   .equation { display: flex; align-items: center; justify-content: center; gap: 22px; text-align: center; }
@@ -56,10 +56,7 @@
       <div><div class="word gold">the gang's cinema</div><small>movie night with your people</small></div>
     </div>
     <div class="card center">
-      <svg width="96" height="112" viewBox="0 0 96 112">
-        <path d="M10 108V48C10 24 27 6 48 6s38 18 38 42v60H70V49c0-15-10-27-22-27S26 34 26 49v59z" fill="#fff4e6"/>
-        <path d="M39 50v42l34-21z" fill="#e0366f" stroke="#e0366f" stroke-width="5" stroke-linejoin="round"/>
-      </svg>
+      <img class="mark" src="../../src/renderer/logo.svg" alt="" width="112" height="112">
       <h3>The arch is a traboule</h3>
       <p>One of Lyon's hidden passageways through buildings. Ours is a private way through to your friends.</p>
     </div>
