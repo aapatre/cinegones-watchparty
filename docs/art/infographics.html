@@ -48,6 +48,11 @@
   .dash { border-style: dashed; border-color: var(--lanterne); }
   .q h3 { color: var(--lanterne); font-size: 19px; margin-bottom: 8px; }
   .q p { color: var(--creme); }
+  /* one padding for every card in the Lyon story; bottom is 4px less to allow for line leading */
+  #lyon { padding: 34px; }
+  #lyon .card { padding: 32px 32px 28px; }
+  #lyon .card > svg, #lyon .card > .mark { margin-bottom: 18px; }
+  #lyon .equation small { margin-top: 6px; }
 </style>
 
 <section id="lyon">
@@ -62,9 +67,9 @@
       <div><div class="word gold">the gang's cinema</div><small>movie night with your people</small></div>
     </div>
     <div class="card center">
-      <img class="mark" src="../../src/renderer/logo.svg" alt="" width="112" height="112">
+      <img class="mark" src="../../src/renderer/logo.svg" alt="" width="97" height="112" style="object-view-box: inset(17.78% 21.11% 15.56% 21.11%)">
       <h3>The arch is a traboule</h3>
-      <p>One of Lyon's hidden passageways through buildings. Ours is a private way through to your friends.</p>
+      <p>A hidden passageway through Lyon's buildings. Ours is a private way through to your friends.</p>
     </div>
     <div class="card center">
       <svg width="56" height="112" viewBox="600 -761 372 761"><path fill="#fff4e6" fill-rule="evenodd" d="M633 0L727 -509H845L939 0H845Q786 -336 727 0ZM786 -438L754 -372L786 -306L818 -372ZM786 -287L738 -239L786 -191L834 -239Z"/><circle cx="786" cy="-677" r="84" fill="#e0366f"/></svg>
