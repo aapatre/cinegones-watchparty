@@ -1257,7 +1257,6 @@
     document.body.classList.toggle('settings', on);
     $('settings').classList.toggle('hidden', !on);
     // While Settings is open the gear becomes a cross: the way back to chat and video.
-    $('settingsBtn').textContent = on ? '✕' : '⚙';
     $('settingsBtn').title = on ? 'Close settings and go back' : 'Settings';
     $('settingsBtn').setAttribute('aria-label', $('settingsBtn').title);
     $('settingsBtn').setAttribute('aria-pressed', String(on));
