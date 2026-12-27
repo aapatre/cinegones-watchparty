@@ -1,0 +1,177 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Source of the README's infographics. Render with: npx electron scripts/render-readme-art.js -->
+<style>
+  @font-face { font-family: Barlow; font-weight: 400; src: url(../../src/renderer/fonts/Barlow-Regular.ttf); }
+  @font-face { font-family: Barlow; font-weight: 500; src: url(../../src/renderer/fonts/Barlow-Medium.ttf); }
+  :root { --nuit: #13101f; --card: #1e1838; --line: #2e2850; --praline: #e0366f; --lanterne: #ffb547; --creme: #fff4e6; --muted: #aba3c4; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 400 19px/1.4 Barlow, sans-serif; background: var(--nuit); color: var(--creme); }
+  b, h2, h3 { font-weight: 500; }
+  section { width: 960px; padding: 36px 34px; background: var(--nuit); border-radius: 22px; overflow: hidden; }
+  h2 { font-size: 34px; text-align: center; }
+  .kicker { text-align: center; color: var(--lanterne); letter-spacing: .22em; text-transform: uppercase; font-size: 15px; margin-bottom: 6px; }
+  h2 + .grid, h2 + .flow, h2 + .how { margin-top: 26px; }
+  .grid { display: grid; gap: 14px; }
+  .two { grid-template-columns: 1fr 1fr; }
+  .three { grid-template-columns: repeat(3, 1fr); }
+  .four { grid-template-columns: repeat(4, 1fr); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+  .card h3 { font-size: 22px; margin-bottom: 4px; }
+  .card p { color: var(--muted); font-size: 17px; }
+  .center { text-align: center; }
+  .wide { grid-column: 1 / -1; }
+  .ico { font: 40px/1 "Segoe UI Emoji"; display: block; margin-bottom: 12px; }
+  svg { display: block; margin: 0 auto 12px; }
+  .word { font-size: 46px; font-weight: 500; line-height: 1.1; }
+  .pink { color: var(--praline); } .gold { color: var(--lanterne); }
+  .equation { display: flex; align-items: center; justify-content: center; gap: 22px; text-align: center; }
+  .equation .op { font-size: 40px; color: var(--muted); }
+  .equation small { display: block; color: var(--muted); font-size: 16px; }
+  .swatch { border-radius: 16px; height: 108px; border: 1px solid #56507c; margin-bottom: 10px; display: flex; align-items: flex-end; padding: 10px 12px; font-size: 15px; }
+  .flow { display: flex; align-items: stretch; gap: 6px; }
+  .flow .card { flex: 1; text-align: center; padding: 20px 14px; }
+  .flow .arrow { align-self: center; color: var(--praline); font-size: 30px; }
+  .num { display: inline-block; width: 34px; height: 34px; line-height: 34px; border-radius: 50%; background: var(--praline); color: #fff; font-weight: 500; margin-bottom: 12px; }
+  .how { display: grid; grid-template-columns: 220px 1fr 220px; align-items: center; row-gap: 14px; text-align: center; }
+  .pipe { text-align: center; padding: 0 12px; }
+  .pipe i { display: block; height: 4px; background: var(--praline); border-radius: 2px; margin: 8px 0; position: relative; font-style: normal; }
+  .pipe i::before, .pipe i::after { content: ""; position: absolute; top: -5px; border: 7px solid transparent; }
+  .pipe i::before { left: -10px; border-right-color: var(--praline); }
+  .pipe i::after { right: -10px; border-left-color: var(--praline); }
+  .dash { border-style: dashed; border-color: var(--lanterne); }
+  .q h3 { color: var(--lanterne); font-size: 19px; margin-bottom: 8px; }
+  .q p { color: var(--creme); }
+</style>
+
+<section id="lyon">
+  <div class="kicker">Made in the spirit of Lyon</div>
+  <h2>Every detail has a story</h2>
+  <div class="grid two">
+    <div class="card wide equation">
+      <div><div class="word">Ciné</div><small>French for the cinema</small></div>
+      <div class="op">+</div>
+      <div><div class="word pink">Gones</div><small>what Lyon calls its kids</small></div>
+      <div class="op">=</div>
+      <div><div class="word gold">the gang's cinema</div><small>movie night with your people</small></div>
+    </div>
+    <div class="card center">
+      <svg width="96" height="112" viewBox="0 0 96 112">
+        <path d="M10 108V48C10 24 27 6 48 6s38 18 38 42v60H70V49c0-15-10-27-22-27S26 34 26 49v59z" fill="#fff4e6"/>
+        <path d="M39 50v42l34-21z" fill="#e0366f" stroke="#e0366f" stroke-width="5" stroke-linejoin="round"/>
+      </svg>
+      <h3>The arch is a traboule</h3>
+      <p>One of Lyon's hidden passageways through buildings. Ours is a private way through to your friends.</p>
+    </div>
+    <div class="card center">
+      <svg width="56" height="112" viewBox="600 -761 372 761"><path fill="#fff4e6" fill-rule="evenodd" d="M633 0L727 -509H845L939 0H845Q786 -336 727 0ZM786 -438L754 -372L786 -306L818 -372ZM786 -287L738 -239L786 -191L834 -239Z"/><circle cx="786" cy="-677" r="84" fill="#e0366f"/></svg>
+      <h3>The "i" is Fourvière's tower</h3>
+      <p>The metal tower on the hill beside the basilica, watching over the city. The dot is its light.</p>
+    </div>
+    <div class="card wide center">
+      <svg width="420" height="92" viewBox="0 0 420 92">
+        <rect width="420" height="92" rx="10" fill="#fff4e6"/>
+        <g fill="#13101f"><path d="M14 8h14v10H14zM44 8h14v10H44zM74 8h14v10H74zM104 8h14v10h-14zM134 8h14v10h-14zM164 8h14v10h-14zM194 8h14v10h-14zM224 8h14v10h-14zM254 8h14v10h-14zM284 8h14v10h-14zM314 8h14v10h-14zM344 8h14v10h-14zM374 8h14v10h-14zM14 74h14v10H14zM44 74h14v10H44zM74 74h14v10H74zM104 74h14v10h-14zM134 74h14v10h-14zM164 74h14v10h-14zM194 74h14v10h-14zM224 74h14v10h-14zM254 74h14v10h-14zM284 74h14v10h-14zM314 74h14v10h-14zM344 74h14v10h-14zM374 74h14v10h-14z"/>
+        <path d="M14 26h124v40H14zM148 26h124v40H148zM282 26h124v40H282z"/></g>
+        <text x="76" y="53" fill="#ffb547" font-size="20" text-anchor="middle" font-family="Barlow">LUMIÈRE</text>
+        <text x="210" y="53" fill="#e0366f" font-size="20" text-anchor="middle" font-family="Barlow">LYON</text>
+        <text x="344" y="53" fill="#fff4e6" font-size="20" text-anchor="middle" font-family="Barlow">1895</text>
+      </svg>
+      <h3>A cradle of cinema</h3>
+      <p>In 1895 the Lumière brothers filmed workers leaving their factory in Lyon, one of the first films ever made.</p>
+    </div>
+    <div class="card wide">
+      <div class="grid four">
+        <div><div class="swatch" style="background:#13101f">#13101F</div><h3>Nuit</h3><p>The sky when the film starts</p></div>
+        <div><div class="swatch" style="background:#e0366f">#E0366F</div><h3>Praline</h3><p>Lyon's pink pralines</p></div>
+        <div><div class="swatch" style="background:#ffb547;color:#13101f">#FFB547</div><h3>Lanterne</h3><p>The Fête des Lumières each December</p></div>
+        <div><div class="swatch" style="background:#fff4e6;color:#13101f">#FFF4E6</div><h3>Crème</h3><p>The glow of the screen</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="kicker">What it does</div>
+  <h2>One window for the whole night</h2>
+  <div class="grid three">
+    <div class="card"><span class="ico">🎬</span><h3>Plays anything</h3><p>MKV, x265, AV1, DTS, styled subtitles and YouTube links, through mpv</p></div>
+    <div class="card"><span class="ico">⏱️</span><h3>Stays in sync</h3><p>Play, pause and seek go straight between host and friends</p></div>
+    <div class="card"><span class="ico">📡</span><h3>Streams from your PC</h3><p>No file? Watch the host's, untouched</p></div>
+    <div class="card"><span class="ico">🎧</span><h3>Your own tracks</h3><p>Everyone picks their own audio language and subtitles</p></div>
+    <div class="card"><span class="ico">💬</span><h3>Shared subtitles</h3><p>Add a file and the whole room gets it</p></div>
+    <div class="card"><span class="ico">📹</span><h3>Video chat</h3><p>Cameras and mics for up to 6 people, with chat</p></div>
+    <div class="card wide center"><h3><span class="gold">Your own server</span></h3><p>Plug in a free Supabase project from the app. Friends just paste your invite.</p></div>
+  </div>
+</section>
+
+<section id="night">
+  <div class="kicker">Movie night</div>
+  <h2>Four steps to the opening scene</h2>
+  <div class="flow">
+    <div class="card"><span class="num">1</span><span class="ico">🚪</span><h3>Start</h3><p>Type your name and create a room</p></div>
+    <span class="arrow">›</span>
+    <div class="card"><span class="num">2</span><span class="ico">✉️</span><h3>Invite</h3><p>Click Invite and send what it copies</p></div>
+    <span class="arrow">›</span>
+    <div class="card"><span class="num">3</span><span class="ico">🍿</span><h3>Pick a film</h3><p>A file or a link. Friends open theirs or watch your stream</p></div>
+    <span class="arrow">›</span>
+    <div class="card"><span class="num">4</span><span class="ico">👋</span><h3>Say hello</h3><p>Join video chat: stack, grid or speaker view</p></div>
+  </div>
+</section>
+
+<section id="server">
+  <div class="kicker">Connect a server</div>
+  <h2>Only the host sets anything up</h2>
+  <div class="flow">
+    <div class="card"><span class="num">1</span><h3>Create</h3><p>A free Supabase project. No tables needed</p></div>
+    <span class="arrow">›</span>
+    <div class="card"><span class="num">2</span><h3>Paste</h3><p>Choose "Use my own server" and paste the URL and <span class="gold">publishable</span> key</p></div>
+    <span class="arrow">›</span>
+    <div class="card"><span class="num">3</span><h3>Test and save</h3><p>Never use the secret key: the app refuses it</p></div>
+    <span class="arrow">›</span>
+    <div class="card dash"><span class="num">★</span><h3>Friends</h3><p>Paste your invite. Nothing else to do</p></div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="kicker">How it works</div>
+  <h2>Friend to friend, where it counts</h2>
+  <div class="how">
+    <div></div>
+    <div class="card dash"><h3 class="gold">Supabase</h3><p>Helps you find each other, carries the chat, and is the fallback for sync</p></div>
+    <div></div>
+    <div class="card"><span class="ico">🖥️</span><h3>Host</h3><p>mpv plays the film</p></div>
+    <div class="pipe">sync · film stream<i></i>cameras and mics</div>
+    <div class="card"><span class="ico">🧑‍🤝‍🧑</span><h3>Friends</h3><p>mpv plays along</p></div>
+    <div></div>
+    <div><p class="pink">direct, over WebRTC</p></div>
+    <div></div>
+  </div>
+</section>
+
+<section id="know">
+  <div class="kicker">Before you press play</div>
+  <h2>Good to know</h2>
+  <div class="grid two">
+    <div class="card"><span class="ico">🎧</span><h3>Wear headphones</h3><p>Or friends hear the film twice in video chat</p></div>
+    <div class="card"><span class="ico">🔑</span><h3>Invite people you trust</h3><p>Anyone with the code or invite can join. An invite also lets them use your server</p></div>
+    <div class="card"><span class="ico">📶</span><h3>Streaming uses your upload</h3><p>Up to 5 friends at once</p></div>
+    <div class="card"><span class="ico">🧱</span><h3>Strict networks</h3><p>May need a relay (TURN) server for video chat and streaming</p></div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="kicker">Questions</div>
+  <h2>Asked and answered</h2>
+  <div class="grid two">
+    <div class="card q"><h3>Is it free?</h3><p>Yes, and open source. The free Supabase plan is plenty for a group of friends.</p></div>
+    <div class="card q"><h3>Do I need an account?</h3><p>Friends don't. Only someone hosting on their own server needs a free Supabase account.</p></div>
+    <div class="card q"><h3>Do friends need the film?</h3><p>No, they can watch your stream. With their own copy, they save your upload.</p></div>
+    <div class="card q"><h3>Is my film uploaded anywhere?</h3><p>It goes to your friends' PCs, or through your relay if a direct connection fails.</p></div>
+    <div class="card q"><h3>"No host in this room"?</h3><p>Check the code. If the host has their own server, restart and paste the whole invite.</p></div>
+    <div class="card q"><h3>What can others see?</h3><p>Your name, messages, camera and mic. Direct connections can reveal your IP address.</p></div>
+    <div class="card q"><h3>Netflix and friends?</h3><p>No. Copy-protected streams don't play.</p></div>
+    <div class="card q"><h3>macOS or Linux?</h3><p>Windows for now. A macOS version is being tested.</p></div>
+    <div class="card q wide"><h3>Why "unknown publisher"?</h3><p>The installer isn't code-signed yet.</p></div>
+  </div>
+</section>
