@@ -140,18 +140,18 @@
       <section id="settings" class="hidden" aria-label="Settings">
         <h2>Settings</h2>
         <h3>Subtitles</h3>
-        <label class="opt" title="A copy of a subtitle file you add (up to 150 KB) is sent to everyone in the room."><span>Share mine with the room</span><input type="checkbox" id="subShare" checked /></label>
-        <label class="opt" title="Subtitles that friends share are added to your player and switched on."><span>Load subtitles friends share</span><input type="checkbox" id="subAccept" checked /></label>
+        <label class="opt" data-tip="A copy of a subtitle file you add (up to 150 KB) is sent to everyone in the room."><span>Share mine with the room</span><input aria-description="A copy of a subtitle file you add (up to 150 KB) is sent to everyone in the room." type="checkbox" id="subShare" checked /></label>
+        <label class="opt" data-tip="Subtitles that friends share are added to your player and switched on."><span>Load subtitles friends share</span><input aria-description="Subtitles that friends share are added to your player and switched on." type="checkbox" id="subAccept" checked /></label>
         <div id="hostSettings">
           <h3>Room</h3>
-          <label class="opt" id="controlToggle" title="Friends may pause, seek and change the speed for everyone."><span>Friends can control playback</span><input type="checkbox" id="guestControl" checked /></label>
-          <label class="opt" title="Friends who don't have the file can watch it straight from your PC. It uses your upload speed, one copy per friend."><span>Friends can stream my file</span><input type="checkbox" id="streamHost" checked /></label>
+          <label class="opt" id="controlToggle" data-tip="Friends may pause, seek and change the speed for everyone."><span>Friends can control playback</span><input aria-description="Friends may pause, seek and change the speed for everyone." type="checkbox" id="guestControl" checked /></label>
+          <label class="opt" data-tip="Friends who don't have the file can watch it straight from your PC. It uses your upload speed, one copy per friend."><span>Friends can stream my file</span><input aria-description="Friends who don't have the file can watch it straight from your PC. It uses your upload speed, one copy per friend." type="checkbox" id="streamHost" checked /></label>
         </div>
         <p id="controlInfo" class="muted small hidden"></p>
         <h3>Playback</h3>
-        <label class="opt" title="When two or more friends stream the host's film, you pass parts of it on to the others, so the host uploads less. This uses some of your upload; faster connections pass on more. Friends you share with can see your IP address. Changes apply the next time you start streaming."><span>Help pass the film to friends</span><input type="checkbox" id="streamRelay" checked /></label>
-        <label class="opt" title="Only for YouTube and other web links. Your own setting."><span>Web video quality</span>
-          <select id="quality">
+        <label class="opt" data-tip="When two or more friends stream the host's film, you pass parts of it on to the others, so the host uploads less. This uses some of your upload; faster connections pass on more. Friends you share with can see your IP address. Changes apply the next time you start streaming."><span>Help pass the film to friends</span><input aria-description="When two or more friends stream the host's film, you pass parts of it on to the others, so the host uploads less. This uses some of your upload; faster connections pass on more. Friends you share with can see your IP address. Changes apply the next time you start streaming." type="checkbox" id="streamRelay" checked /></label>
+        <label class="opt" data-tip="Only for YouTube and other web links. Your own setting."><span>Web video quality</span>
+          <select aria-description="Only for YouTube and other web links. Your own setting." id="quality">
             <option value="0">Best available</option>
             <option value="2160">2160p (4K)</option>
             <option value="1440">1440p</option>

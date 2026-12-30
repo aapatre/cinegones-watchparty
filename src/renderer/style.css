@@ -256,3 +256,13 @@ button.link:hover { background: none; color: #FFF4E6; }
 #settingsBtn .cross, #settingsBtn[aria-pressed="true"] .gear { display: none; }
 #settingsBtn[aria-pressed="true"] .cross { display: block; }
 code { font-family: inherit; }
+
+/* Settings tooltips: in our own font, and never wider than the sidebar */
+#settings label.opt[data-tip] { position: relative; }
+#settings label.opt[data-tip]:hover::after, #settings label.opt[data-tip]:has(:focus-visible)::after {
+  content: attr(data-tip); position: absolute; top: 100%; left: 0; right: 0; z-index: 5;
+  padding: 9px 11px; background: #fff4e6; color: #13101f; border-radius: 8px;
+  font: 400 13px/1.45 Barlow, system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+  pointer-events: none; animation: tip-in .12s ease .35s both;
+}
+@keyframes tip-in { from { opacity: 0; } to { opacity: 1; } }
