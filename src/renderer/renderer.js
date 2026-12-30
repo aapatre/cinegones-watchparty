@@ -619,7 +619,8 @@
     el.classList.remove('hidden');
     if (s.reconnecting || !s.connected) return void (el.textContent = 'Connection to the host dropped. Reconnecting…');
     const cache = typeof st.local.cache === 'number' ? ` · ${Math.round(st.local.cache)} s buffered ahead` : '';
-    el.textContent = `Streaming from the host: ${speed(s.rate)}${cache}`;
+    const from = s.friends > 0 ? 'the host and friends' : 'the host';
+    el.textContent = `Streaming from ${from}: ${speed(s.rate)}${cache}`;
   }
 
   function showHostStats(list) {
@@ -1146,6 +1147,9 @@
       members: () => Object.values(ch.presenceState()).flat(),
       iceServers: [...window.WatchPartyCallUtil.DEFAULT_ICE, ...(cfg.iceServers || [])],
       onHostStats: showHostStats,
+      relayEnabled: () => $('streamRelay').checked,
+      // about to run out of film: better to receive than to pass on
+      playbackLow: () => typeof st.local.cache === 'number' && st.local.cache < 4 && !st.local.paused,
       onGuestStats: showStreamStats,
       onLost: (text) => {
         st.lostShown = true;

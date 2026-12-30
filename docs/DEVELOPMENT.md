@@ -154,3 +154,7 @@ Windows only; other systems fall back to mpv's normal separate window.
 ## Tests
 
 `npm test` (sync logic and the mpv controller against a fake mpv).
+
+## Friends passing the film on
+
+With two or more friends streaming, the file is handled in 1 MiB pieces (`src/shared/relay.js`). Each piece has one friend who fetches it from the host and hands it to the others; shares follow measured upload speed, and a friend who is slow or about to stall only receives. Every relayed piece is checked against a SHA-256 from the host, and anything a friend cannot deliver comes from the host. Friends can opt out under Settings, **Help pass the film to friends**.

@@ -24,7 +24,7 @@ The name means "the gang's cinema": *ciné* is French for cinema, and *gones* is
 
 - **Synchronised playback:** play, pause and seek stay together, sent directly between host and friends.
 - **Plays your files:** MKV, x265/HEVC, AV1, DTS, styled subtitles and YouTube links.
-- **Stream from your PC:** friends without the file can watch yours, up to 5 at once.
+- **Stream from your PC:** friends without the file can watch yours, up to 5 at once. With two or more, they pass pieces on to each other, so you upload less.
 - **Video and voice chat:** cameras and mics for up to 6 people, in stack, grid or speaker view.
 - **Your own audio and subtitles:** everyone picks their language, and a subtitle file can be shared with the room.
 - **Your own server:** plug in a free Supabase project from inside the app.
